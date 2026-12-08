@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ITM_Top_v3 — RTL State Diagram, Mind-Map &amp; Cross-Check Explorer</title>
+  <style>
+    :root {
+      --bg-base: #090e1a;
+      --bg-panel: rgba(15, 23, 42, 0.92);
+      --bg-card: #111827;
+      --bg-card-2: #0d1424;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --sky: #38bdf8;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --violet: #8b5cf6;
+      --amber: #f59e0b;
+      --orange: #f97316;
+      --rose: #f43f5e;
+      --yellow: #eab308;
+      --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; background: var(--bg-base); color: var(--text-main); font-family: var(--font-sans); font-size: 13px; }
+    button, select, input { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; }
+
+    /* Layout */
+    .app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+      z-index: 30; flex-shrink: 0;
+    }
+    .subbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 14px; background: #0c1324; border-bottom: 1px solid var(--border);
+      z-index: 25; flex-shrink: 0; font-size: 12px;
+    }
+    .workspace { display: flex; flex: 1; min-height: 0; position: relative; overflow: hidden; }
+    .main-stage {
+      flex: 1; position: relative; overflow: hidden;
+      background-color: var(--bg-base);
+      background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .inspector {
+      width: 410px; max-width: 100vw; background: var(--bg-panel);
+      border-left: 1px solid var(--border); display: flex; flex-direction: column;
+      flex-shrink: 0; z-index: 20; overflow: hidden;
+    }
+    .inspector-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* Brand & Nav */
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #0284c7, #7c3aed);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25); flex-shrink: 0;
+    }
+    .brand-title { font-family: var(--font-mono); font-weight: 700; font-size: 14px; color: #fff; display: flex; align-items: center; gap: 6px; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+    .pill {
+      font-family: var(--font-mono); font-size: 10px; padding: 2px 7px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: #162033; color: var(--sky);
+    }
+
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 4px; background: #0b1120; padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .nav-tab {
+      padding: 6px 11px; border-radius: 7px; font-size: 12px; font-weight: 500; color: var(--text-muted);
+      display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+    }
+    .nav-tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
+    .nav-tab.active { background: #0284c7; color: #fff; box-shadow: 0 2px 10px rgba(2,132,199,0.35); }
+    .tab-badge { font-family: var(--font-mono); font-size: 10px; padding: 1px 5px; border-radius: 999px; background: rgba(0,0,0,0.28); }
+
+    /* Search */
+    .search-wrap { position: relative; width: 260px; max-width: 100%; }
+    .search-input {
+      width: 100%; background: #0b1120; border: 1px solid var(--border-strong); border-radius: 8px;
+      padding: 6px 26px 6px 28px; font-family: var(--font-mono); font-size: 11.5px; color: #f8fafc;
+      outline: none; transition: border-color 0.15s;
+    }
+    .search-input:focus { border-color: var(--sky); }
+    .search-icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
+    .search-clear { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 12px; display: none; }
+    .search-dropdown {
+      display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+      max-height: 340px; overflow-y: auto; background: #0f172a; border: 1px solid var(--border-strong);
+      border-radius: 10px; box-shadow: 0 18px 40px rgba(0,0,0,0.6); z-index: 60;
+    }
+    .search-item {
+      width: 100%; text-align: left; padding: 8px 11px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .search-item:hover { background: #1e293b; }
+
+    /* Controls & Presets */
+    .btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .preset-btn {
+      padding: 4px 9px; border-radius: 6px; font-family: var(--font-mono); font-size: 11px;
+      border: 1px solid var(--border-strong); background: #111827; color: var(--text-muted); transition: all 0.15s;
+    }
+    .preset-btn:hover { color: #fff; border-color: #64748b; }
+    .preset-btn.active { background: rgba(14, 165, 233, 0.22); border-color: var(--sky); color: #bae6fd; font-weight: 600; }
+    .tog-btn {
+      padding: 3px 8px; border-radius: 6px; font-family: var(--font-mono); font-size: 10.5px;
+      border: 1px solid var(--border-strong); background: #0f172a; color: var(--text-dim); transition: all 0.15s;
+    }
+    .tog-btn.on { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #6ee7b7; }
+
+    .breadcrumb { display: flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 11.5px; flex-wrap: wrap; }
+    .bc-btn { padding: 3px 8px; border-radius: 6px; color: var(--text-muted); }
+    .bc-btn:hover { color: #fff; background: #1e293b; }
+    .bc-btn.current { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+
+    /* SVG Canvas */
+    #main-svg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+    #main-svg:active { cursor: grabbing; }
+    .svg-node { cursor: pointer; transition: filter 0.14s, opacity 0.2s; }
+    .svg-node:hover { filter: brightness(1.18); }
+    .dimmed { opacity: 0.24; }
+    @keyframes flowDash { to { stroke-dashoffset: -28; } }
+    .edge-active-flow { stroke-dasharray: 8 6; animation: flowDash 0.85s linear infinite; }
+
+    .zoom-controls {
+      position: absolute; bottom: 14px; left: 14px; display: flex; align-items: center; gap: 4px;
+      background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: 10px;
+      padding: 4px; z-index: 15; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .zoom-btn { width: 28px; height: 28px; border-radius: 6px; color: #e2e8f0; font-weight: 700; font-size: 14px; }
+    .zoom-btn:hover { background: #1e293b; }
+    .zoom-fit { padding: 0 10px; height: 28px; border-radius: 6px; font-size: 11.5px; color: #e2e8f0; }
+    .zoom-fit:hover { background: #1e293b; }
+    .canvas-hint {
+      position: absolute; bottom: 14px; right: 14px; background: var(--bg-panel);
+      border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px;
+      font-size: 11px; color: var(--text-muted); pointer-events: none; z-index: 12;
+    }
+
+    /* Scrollable Views (Memmap & Cross-check) */
+    .scroll-view { position: absolute; inset: 0; overflow-y: auto; padding: 18px; display: none; }
+    .scroll-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+
+    /* Cards & Typography */
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .card-dark { background: var(--bg-card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .sec-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 7px; }
+    .mono { font-family: var(--font-mono); }
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 10px; padding: 2px 7px; border-radius: 6px; border: 1px solid transparent; }
+    .badge-crit { background: rgba(244,63,94,0.16); color: #fda4af; border-color: rgba(244,63,94,0.5); }
+    .badge-tech { background: rgba(245,158,11,0.16); color: #fcd34d; border-color: rgba(245,158,11,0.5); }
+    .badge-pres { background: rgba(56,189,248,0.16); color: #7dd3fc; border-color: rgba(56,189,248,0.5); }
+    .badge-ok   { background: rgba(16,185,129,0.16); color: #6ee7b7; border-color: rgba(16,185,129,0.5); }
+
+    .cta-btn {
+      width: 100%; padding: 9px 12px; border-radius: 9px; font-weight: 600; font-size: 12px; color: #fff;
+      background: linear-gradient(90deg, #0284c7, #7c3aed); transition: filter 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .cta-btn:hover { filter: brightness(1.12); }
+
+    .link-btn {
+      padding: 4px 8px; border-radius: 6px; font-family: var(--font-mono); font-size: 11px;
+      background: #162033; border: 1px solid var(--border-strong); color: var(--sky); transition: all 0.15s;
+    }
+    .link-btn:hover { background: #1e293b; border-color: var(--sky); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #0d1526; color: var(--text-muted); font-family: var(--font-mono); font-size: 10.5px; position: sticky; top: 0; }
+    tr:hover td { background: rgba(255,255,255,0.025); }
+    .cell-r  { background: rgba(56,189,248,0.18); color: #7dd3fc; font-family: var(--font-mono); font-weight: 700; text-align: center; }
+    .cell-w  { background: rgba(245,158,11,0.2);  color: #fcd34d; font-family: var(--font-mono); font-weight: 700; text-align: center; }
+    .cell-wr { background: rgba(139,92,246,0.25); color: #d8b4fe; font-family: var(--font-mono); font-weight: 700; text-align: center; }
+    .cell-empty { color: #334155; text-align: center; }
+
+    /* Grid utilities */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.45); border-radius: 999px; }
+
+    @media (max-width: 960px) {
+      .workspace { flex-direction: column; }
+      .inspector { width: 100%; height: 42vh; border-left: none; border-top: 1px solid var(--border); }
+      .grid-4, .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+      .canvas-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
+            <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">ITM_Top_v3 <span class="pill">136 states</span> <span class="pill" style="color:#6ee7b7;border-color:#065f46;">KV260 · 108.2 MHz</span></div>
+          <div class="brand-sub">RTL State Diagram, Mind-Map &amp; Cross-Check Explorer (PTB-XL 12-lead ECG)</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button id="tab-diagram" class="nav-tab active" onclick="setView('diagram')">1. State Diagram</button>
+        <button id="tab-mindmap" class="nav-tab" onclick="setView('mindmap')">2. Sơ đồ Tư duy</button>
+        <button id="tab-memmap" class="nav-tab" onclick="setView('memmap')">3. Bộ nhớ &amp; Vòng đời</button>
+        <button id="tab-audit" class="nav-tab" onclick="setView('audit')">4. SoC &amp; Đối chiếu <span class="tab-badge">12</span></button>
+      </nav>
+    </div>
+
+    <div class="search-wrap">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input id="search-input" class="search-input" type="text" placeholder="Tìm state, ID (13, 51, 109), LUT... (/)" />
+      <button id="search-clear" class="search-clear" onclick="clearSearch()">✕</button>
+      <div id="search-results" class="search-dropdown"></div>
+    </div>
+  </header>
+
+  <!-- SUBBAR: Breadcrumb + 5 Block Presets + Mode Toggles -->
+  <div class="subbar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div id="breadcrumb-bar" class="breadcrumb"></div>
+      <div id="mindmap-actions" style="display:none;align-items:center;gap:6px;">
+        <button class="preset-btn" onclick="expandAllMindmap()">Mở rộng tất cả</button>
+        <button class="preset-btn" onclick="collapseAllMindmap()">Thu gọn</button>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div class="btn-group" id="preset-bar">
+        <span style="color:var(--text-muted);font-size:11px;">Preset:</span>
+        <button class="preset-btn" data-blk="0" onclick="applyBlockPreset(0)">Blk 0</button>
+        <button class="preset-btn" data-blk="1" onclick="applyBlockPreset(1)">Blk 1</button>
+        <button class="preset-btn" data-blk="2" onclick="applyBlockPreset(2)">Blk 2</button>
+        <button class="preset-btn" data-blk="3" onclick="applyBlockPreset(3)">Blk 3</button>
+        <button class="preset-btn" data-blk="4" onclick="applyBlockPreset(4)">Blk 4</button>
+      </div>
+      <div style="width:1px;height:18px;background:var(--border-strong);"></div>
+      <div class="btn-group">
+        <button id="tog-enc" class="tog-btn" onclick="toggleSim('enc_mode')">enc_mode=1</button>
+        <button id="tog-cas" class="tog-btn" onclick="toggleSim('cascade_mode')">cascade_mode=1</button>
+        <button id="tog-pool" class="tog-btn" onclick="toggleSim('need_pool')">need_pool=0</button>
+        <button id="tog-head" class="tog-btn" onclick="toggleSim('head_mode')">head_mode=0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <main class="main-stage">
+      <svg id="main-svg">
+        <defs>
+          <marker id="arr-def" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b"/></marker>
+          <marker id="arr-act" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38bdf8"/></marker>
+          <marker id="arr-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#a855f7"/></marker>
+        </defs>
+        <g id="svg-viewport"></g>
+      </svg>
+
+      <div id="memmap-view" class="scroll-view"></div>
+      <div id="audit-view" class="scroll-view"></div>
+
+      <div id="zoom-controls" class="zoom-controls">
+        <button class="zoom-btn" onclick="zoomBy(1.18)" title="Phóng to">+</button>
+        <span id="zoom-label" class="mono" style="font-size:11px;color:var(--text-muted);width:42px;text-align:center;">100%</span>
+        <button class="zoom-btn" onclick="zoomBy(0.84)" title="Thu nhỏ">−</button>
+        <div style="width:1px;height:18px;background:var(--border-strong);margin:0 2px;"></div>
+        <button class="zoom-fit" onclick="fitToScreen()">Fit</button>
+      </div>
+      <div id="canvas-hint" class="canvas-hint">Kéo để di chuyển · Cuộn để zoom · Double-click khối để drill-down · <span class="mono" style="color:#e2e8f0;">/</span> tìm kiếm · <span class="mono" style="color:#e2e8f0;">Esc</span> lùi cấp</div>
+    </main>
+
+    <aside class="inspector">
+      <div id="inspector-body" class="inspector-body"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. EXACT 5-BLOCK PRESETS & COLOR PALETTE
+// ============================================================================
+const COLORS = {
+  IDLE:      { hex: '#64748b', bg: 'rgba(100,116,139,0.16)', text: '#cbd5e1' },
+  ENCODER:   { hex: '#0ea5e9', bg: 'rgba(14,165,233,0.15)',  text: '#7dd3fc' },
+  P1:        { hex: '#3b82f6', bg: 'rgba(59,130,246,0.15)',  text: '#93c5fd' },
+  INCEPTION: { hex: '#10b981', bg: 'rgba(16,185,129,0.15)',  text: '#6ee7b7' },
+  MAMBA:     { hex: '#8b5cf6', bg: 'rgba(139,92,246,0.16)',  text: '#c4b5fd' },
+  FINAL:     { hex: '#f59e0b', bg: 'rgba(245,158,11,0.15)',  text: '#fcd34d' },
+  CASCADE:   { hex: '#f97316', bg: 'rgba(249,115,22,0.15)',  text: '#fdba74' },
+  GAP:       { hex: '#f43f5e', bg: 'rgba(244,63,94,0.15)',   text: '#fda4af' },
+  FC:        { hex: '#e11d48', bg: 'rgba(225,29,72,0.16)',   text: '#fda4af' },
+  DONE:      { hex: '#64748b', bg: 'rgba(100,116,139,0.16)', text: '#cbd5e1' },
+  WARN:      { hex: '#eab308', bg: 'rgba(234,179,8,0.14)',   text: '#fde047' }
+};
+
+const BLOCK_PRESETS = [
+  { id: 0, label: 'Block 0', T_MAX: 1000, CH_IN: 4, CH_OUT: 4, CH_M: 8,  DT_RANK: 4, d_in: 64, d_out: 64,  d_inner: 128, br_grp_last: 0, T_ENC: 1000, T_GAP: 250, enc_mode: 1, cascade_mode: 1, need_pool: 0, head_mode: 0, cycles: '16.7M', pct: '26.6%', note: 'Chạy D2 Encoder (12→64) trước P1; xuất (64,1000) cascade về A_INPUT.' },
+  { id: 1, label: 'Block 1', T_MAX: 1000, CH_IN: 4, CH_OUT: 4, CH_M: 8,  DT_RANK: 4, d_in: 64, d_out: 64,  d_inner: 128, br_grp_last: 0, T_ENC: 1000, T_GAP: 250, enc_mode: 0, cascade_mode: 1, need_pool: 1, head_mode: 0, cycles: '16.7M', pct: '26.6%', note: 'Sau FINAL chạy Cascade MaxPool stride-2 → giảm T từ 1000 xuống 500.' },
+  { id: 2, label: 'Block 2', T_MAX: 500,  CH_IN: 4, CH_OUT: 4, CH_M: 8,  DT_RANK: 4, d_in: 64, d_out: 64,  d_inner: 128, br_grp_last: 0, T_ENC: 1000, T_GAP: 250, enc_mode: 0, cascade_mode: 1, need_pool: 0, head_mode: 0, cycles: '8.4M',  pct: '13.4%', note: 'Xử lý (64,500), cascade copy sang Block 3.' },
+  { id: 3, label: 'Block 3', T_MAX: 500,  CH_IN: 4, CH_OUT: 4, CH_M: 8,  DT_RANK: 4, d_in: 64, d_out: 64,  d_inner: 128, br_grp_last: 0, T_ENC: 1000, T_GAP: 250, enc_mode: 0, cascade_mode: 1, need_pool: 1, head_mode: 0, cycles: '8.3M',  pct: '13.2%', note: 'Sau FINAL chạy Cascade MaxPool stride-2 → giảm T từ 500 xuống 250.' },
+  { id: 4, label: 'Block 4', T_MAX: 250,  CH_IN: 4, CH_OUT: 8, CH_M: 16, DT_RANK: 8, d_in: 64, d_out: 128, d_inner: 256, br_grp_last: 1, T_ENC: 1000, T_GAP: 250, enc_mode: 0, cascade_mode: 0, need_pool: 0, head_mode: 1, cycles: '12.8M', pct: '20.4%', note: 'CH_IN=4 (d_in=64, KHÔNG phải 128!), mở rộng CH_OUT=8 (128), CH_M=16 (256), DT_RANK=8 → chạy GAP + FC xuất 5 logits.' }
+];
+
+// ============================================================================
+// 2. MACRO PHASES, 9 MAMBA SUB-BLOCKS & ALL 136 VERILOG STATES
+// ============================================================================
+const PHASES = {
+  IDLE: {
+    id: 'IDLE', name: 'S_IDLE', title: 'IDLE — Chờ start & Chốt chế độ', colorKey: 'IDLE',
+    stateCount: 1, idRange: '0', drillable: false,
+    formula: 'Wait start=1 → Latch {enc_mode, head_mode, need_pool, cascade_mode}',
+    flags: ['Reset done_* = 0'],
+    getLoops: () => [],
+    datapath: { bank_sel: '1 (ENC) / 0 (P1)', read: '—', write: '—', pe: 'Idle', units: ['Reset gap_sum[0..7][0..15]'] },
+    desc: 'Trạng thái nghỉ sau reset. Khi start=1, chốt cấu hình chế độ chạy (enc_mode, head_mode, need_pool, cascade_mode), xóa bộ đếm và rẽ sang ENCODER hoặc P1.',
+    states: ['S_IDLE']
+  },
+  ENCODER: {
+    id: 'ENCODER', name: 'ENCODER (D2)', title: 'Encoder — Conv1d(12→64, k=1) + BN', colorKey: 'ENCODER',
+    stateCount: 5, idRange: '128..132 (1 unused)', drillable: true,
+    formula: 'Y[t, c] = sat_add16( Σ_{i=0..11} X_raw[t, i] · W_enc[c, i], C_ENC_BIAS[c] )',
+    flags: ['done_encoder = 1 (tại S_ENC_NEXT)'],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_ENC - 1} (T_ENC=${c.T_ENC})` },
+      { name: 'c_grp', range: '0 .. 3 (d_out=64)' },
+      { name: 'mac_idx', range: '0 .. 11 (12-lead ECG)' },
+      { name: 'substep', range: '0 .. 2' }
+    ],
+    datapath: { bank_sel: '1 (Đọc ram_b, Ghi ram_a)', read: 'B_ENC_IN_BASE=19000, W_ENC_BASE=14000, C_ENC_BIAS=64', write: 'A_INPUT_BASE=0 (stride 4 words/t)', pe: 'PE_Array MODE_MAC', units: ['sat_add16'] },
+    desc: 'Pha mở đầu D2 end-to-end (chạy khi enc_mode=1 trước Block 0). Đọc tín hiệu 12-lead thô từ đuôi ram_b, nhân chập 1×1 sang 64 kênh và ghi vào A_INPUT_BASE.',
+    states: ['S_ENC_MAC', 'S_ENC_WAIT', 'S_ENC_WRITE', 'S_ENC_NEXT', 'S_ENC_DONE']
+  },
+  P1: {
+    id: 'P1', name: 'PHASE 1 (P1)', title: 'Phase 1 — Conv1d(d_in→d_out, k=1) + BN', colorKey: 'P1',
+    stateCount: 4, idRange: '1..4', drillable: true,
+    formula: 'P1_out = sat_add16( Conv1x1(X_in, W_P1), C_P1_BIAS )',
+    flags: ['done_phase1 = 1 (tại S_P1_NEXT)'],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_MAX - 1}` },
+      { name: 'c_grp', range: `0 .. ${c.CH_OUT - 1} (CH_OUT=${c.CH_OUT})` },
+      { name: 'mac_idx', range: `0 .. ${c.d_in - 1} (d_in=${c.d_in})` },
+      { name: 'substep', range: '0 .. 2' }
+    ],
+    datapath: { bank_sel: '0 (Đọc ram_a, Ghi ram_b)', read: 'A_INPUT_BASE=0, W_P1_BASE=0, C_P1_BIAS=0', write: 'B_P1_OUT=0', pe: 'PE_Array MODE_MAC', units: ['sat_add16'] },
+    desc: 'Chiếu đặc trưng đầu vào (Conv1d k=1 + Bias/BN gộp). Kết quả B_P1_OUT làm đầu vào chung cho cả nhánh Inception và nhánh Mamba.',
+    states: ['S_P1_MAC', 'S_P1_WAIT', 'S_P1_WRITE', 'S_P1_NEXT']
+  },
+  INCEPTION: {
+    id: 'INCEPTION', name: 'PHASE 2 (INCEPTION)', title: 'Phase 2 — 5 nhánh đa tỉ lệ tuần tự', colorKey: 'INCEPTION',
+    stateCount: 4, idRange: '5..8', drillable: true,
+    formula: 'Bot(k=1) → B1(MaxPool k=3 + Conv1x1) → B2(k=9,p=4) → B3(k=19,p=9) → B4(k=39,p=19)',
+    flags: ['done_inception = 1 (sau branch_id==4)'],
+    getLoops: (c) => [
+      { name: 'branch_id', range: '0(Bot) → 1(B1) → 2(B2) → 3(B3) → 4(B4)' },
+      { name: 'c_grp_br', range: `0 .. ${c.br_grp_last} (${c.br_grp_last+1} nhóm)` },
+      { name: 't_cnt', range: `0 .. ${c.T_MAX - 1}` },
+      { name: 'k_idx', range: '0 .. k-1 (k ∈ {1, 1, 9, 19, 39})' },
+      { name: 'mac_idx', range: `0 .. ${c.d_out-1} (Bot/B1) hoặc ${c.d_out/4-1} (B2..4)` }
+    ],
+    datapath: { bank_sel: '1 (Bot, B1) / 0 (B2, B3, B4)', read: 'B_P1_OUT (Bot/B1) / A_BOT_OUT (B2..4), W_BOT..W_B4', write: 'A_BOT_OUT(0), A_CH1(16000), B_CH2..4(16000..18000)', pe: 'PE_Array MODE_MAC (3 substep; B1 dùng 7 substep 0..6)', units: ['elem_max16'] },
+    desc: 'Chạy tuần tự 5 nhánh bằng 4 state dùng chung. Nhánh B1 tích hợp MaxPool k=3 trực tiếp trong 7 substep (0..6).',
+    states: ['S_BR_MAC', 'S_BR_WAIT', 'S_BR_WRITE', 'S_BR_NEXT']
+  },
+  MAMBA: {
+    id: 'MAMBA', name: 'PHASE 3 (MAMBA)', title: 'Phase 3 — Mamba SSM Pipeline (94 states)', colorKey: 'MAMBA',
+    stateCount: 94, idRange: '9..32, 39..62, 64..86, 100..112, 115..124', drillable: true, hasSubblocks: true,
+    subblocks: ['M1A', 'M1B', 'M2', 'M3', 'M3CP', 'M4', 'M5', 'M6', 'M7_M8'],
+    formula: 'RMSNorm → in_proj(x,z) → DWConv(k=4) → SiLU → x_proj → dt_proj → SSM Scan(h,y) → Gate → out_proj',
+    flags: ['done_mamba = 1 (tại S_M8_NEXT)'],
+    getLoops: (c) => [
+      { name: '9 Sub-blocks', range: 'Norm+M1a → Norm+M1b → M2 → M3 → M3CP → M4 → M5 → M6a/b → M7 → M8' },
+      { name: 't_cnt', range: `0 .. ${c.T_MAX - 1}` },
+      { name: 'c_grp_m / s_idx', range: `CH_M=${c.CH_M} (d_inner=${c.d_inner}), d_state=16` }
+    ],
+    datapath: { bank_sel: 'Đảo linh hoạt Bank A ↔ Bank B', read: 'B_P1_OUT, A_X_INNER, B_X_CONV, B_U_SAFE, A_H_STATE, A_Z_GATE, B_Y_SSM', write: 'Đích cuối: A_MAMBA_OUT=8000', pe: 'PE_Array (MAC & MUL, scalar & vector)', units: ['RMSNorm_Mul', 'RSqrt_ROM', 'Silu_LUT', 'Softplus_LUT', 'Exp_LUT', 'sat_add16'] },
+    desc: 'Khối Mamba đầy đủ gồm 94 state chia 9 cụm con. Điểm đặc biệt: M6a và M6b lặp xen kẽ theo từng timestep t_cnt.',
+    states: []
+  },
+  FINAL: {
+    id: 'FINAL', name: 'PHASE 4 (FINAL)', title: 'Phase 4 — Final Fusion (Inception + Mamba)', colorKey: 'FINAL',
+    stateCount: 8, idRange: '33..38, 113..114', drillable: true,
+    formula: 'out = sat_add16( bn_relu(incep, scale, shift), relu16(mamba_out) )',
+    flags: ['done_all = 1 (nếu cascade=0 & head=0)'],
+    getLoops: (c) => [{ name: 'c_grp', range: `0 .. ${c.CH_OUT - 1}` }, { name: 't_cnt', range: `0 .. ${c.T_MAX - 1}` }],
+    datapath: { bank_sel: 'Ghi c_grp=0 → ram_b, c_grp≥1 → ram_a', read: 'A_CH1 / B_CH2..4, A_MAMBA_OUT(8000), C_INC_SCALE(8), C_INC_SHIFT(16)', write: 'B_FINAL_OUT(0) & A_FINAL_OUT(12000)', pe: 'KHÔNG dùng PE_Array (tổ hợp 16 lane)', units: ['bn_relu', 'relu16', 'sat_add16'] },
+    desc: 'Hợp nhất nhánh Inception (BN+ReLU) và Mamba (ReLU) bằng mạch tổ hợp 16 lane song song (không dùng PE_Array MODE_ADD).',
+    states: ['S_FIN_READ', 'S_FIN_WAIT', 'S_FIN_MUL', 'S_FIN_WAIT2', 'S_FIN_READ_M', 'S_FIN_WAIT_M', 'S_FIN_WRITE', 'S_FIN_NEXT']
+  },
+  CASCADE: {
+    id: 'CASCADE', name: 'CASCADE', title: 'Cascade Write-back (Copy / Stride-2 MaxPool)', colorKey: 'CASCADE',
+    stateCount: 5, idRange: '87..88, 125..127', drillable: true,
+    formula: 'need_pool ? elem_max16(FIN[2t], FIN[2t+1]) : FIN[t] → A_INPUT_BASE',
+    flags: ['done_all = 1 (tại S_CASCADE_WR)'],
+    getLoops: (c) => [{ name: 'c_grp', range: `0 .. ${c.CH_OUT - 1}` }, { name: 't_out_cnt', range: `0 .. ${c.T_MAX/2 - 1} (pool) / 0 .. ${c.T_MAX - 1} (copy)` }],
+    datapath: { bank_sel: 'Đọc c_grp=0 (ram_b) / ≥1 (ram_a); Ghi ram_a (bank_sel=1)', read: 'B_FINAL_OUT(0) & A_FINAL_OUT(12000)', write: 'A_INPUT_BASE=0', pe: 'Không dùng PE_Array', units: ['elem_max16'] },
+    desc: 'Gom FINAL_OUT từ 2 bank về A_INPUT_BASE cho block kế tiếp; nếu need_pool=1 thì giảm đôi chiều T bằng MaxPool stride-2.',
+    states: ['S_CASCADE_RA', 'S_CASCADE_WA', 'S_CASCADE_RB', 'S_CASCADE_WB', 'S_CASCADE_WR']
+  },
+  GAP: {
+    id: 'GAP', name: 'GAP (D2)', title: 'Global Average Pooling (Mean over T_GAP)', colorKey: 'GAP',
+    stateCount: 7, idRange: '133..139 (1 unused)', drillable: true,
+    formula: 'gap_q[c] = sat16( (Σ_{t=0..249} FINAL_OUT[t,c] · INV_T_Q15(131)) >>> 15 )',
+    flags: ['done_gap = 1 (tại S_GAP_FIN_NEXT)'],
+    getLoops: (c) => [{ name: 'Accumulate', range: `gap_c_grp (0..${c.CH_OUT-1}) → gap_t (0..${c.T_GAP-1})` }, { name: 'Finalize', range: `gap_c_grp (0..${c.CH_OUT-1}) × INV_T_Q15` }],
+    datapath: { bank_sel: 'Đọc c_grp=0 (ram_b) / ≥1 (ram_a)', read: 'B_FINAL_OUT(0) & A_FINAL_OUT(12000)', write: 'Thanh ghi nội bộ gap_q_reg[0..7]', pe: 'Bộ cộng 24-bit + sat_mul_q15', units: ['sat_mul_q15 (131)', 'sat16'] },
+    desc: 'Chạy sau Block 4 khi cascade_mode=0 & head_mode=1. Tính trung bình toàn cục 128 kênh qua 250 timestep.',
+    states: ['S_GAP_READ', 'S_GAP_WAIT', 'S_GAP_LATCH', 'S_GAP_NEXT', 'S_GAP_FINALIZE', 'S_GAP_FIN_NEXT', 'S_GAP_DONE']
+  },
+  FC: {
+    id: 'FC', name: 'FC (D2)', title: 'Fully Connected Classifier (Linear 128→5)', colorKey: 'FC',
+    stateCount: 7, idRange: '140..146', drillable: true,
+    formula: 'logit[c] = sat_add16( sat16(fc_acc >>> 11), fc_bias[c] )  [c = NORM, MI, STTC, CD, HYP]',
+    flags: ['done_fc = 1 (S_FC_FINALIZE)', 'done_all = 1 (S_FC_DONE)'],
+    getLoops: () => [{ name: 'fc_class', range: '0 .. 4 (5 siêu nhãn PTB-XL)' }, { name: 'fc_grp_in', range: '0 .. 7 (8 nhóm × 16 = 128)' }, { name: 'fc_lane', range: '0 .. 15 (1 lane/cycle — 1 DSP riêng)' }],
+    datapath: { bank_sel: 'Không truy cập ram_a/ram_b', read: 'W_FC_BASE=14064, C_FC_BIAS=68, gap_q_reg', write: 'Outputs: logit0..logit4', pe: 'KHÔNG dùng PE_Array (1-DSP serialized MAC vào fc_acc 40-bit)', units: ['sat16', 'sat_add16'] },
+    desc: 'Lớp phân loại 128→5. Dùng 1 DSP riêng tích lũy nối tiếp từng lane (tiết kiệm 15 DSP và đạt timing 108.2 MHz).',
+    states: ['S_FC_LOAD_BIAS', 'S_FC_BIAS_WAIT', 'S_FC_MAC', 'S_FC_WAIT', 'S_FC_NEXT_CLASS', 'S_FC_FINALIZE', 'S_FC_DONE']
+  },
+  DONE: {
+    id: 'DONE', name: 'S_DONE', title: 'DONE — Hoàn tất khối', colorKey: 'DONE',
+    stateCount: 1, idRange: '63', drillable: false,
+    formula: 'done_phase1 = done_inception = done_mamba = done_all = 1 → S_IDLE',
+    flags: ['done_all = 1'],
+    getLoops: () => [],
+    datapath: { bank_sel: '—', read: '—', write: '—', pe: 'Idle', units: [] },
+    desc: 'Bật toàn bộ cờ hoàn thành trong 1 chu kỳ rồi tự động quay về S_IDLE.',
+    states: ['S_DONE']
+  }
+};
+
+const MAMBA_SUBBLOCKS = {
+  M1A: {
+    id: 'M1A', name: '3.1 Norm + M1a', title: 'RMSNorm v2 + in_proj_x (d_out → d_inner)', colorKey: 'MAMBA', stateCount: 9, idRange: '9..12, 115..119',
+    formula: 'S = RSqrt_ROM(norm_sq_acc >> 21|22); x_inner = (x·γ·S) · W_M_X',
+    getLoops: (c) => [{ name: 't_cnt', range: `0..${c.T_MAX-1}` }, { name: 'RMSNorm', range: `c_grp(0..${c.CH_OUT-1}) → RSqrt_ROM` }, { name: 'in_proj_x', range: `c_grp_m(0..${c.CH_M-1}) → mac_idx(0..${c.d_out-1}) → substep(0..3)` }],
+    datapath: { bank_sel: '1 (ram_b→ram_a)', read: 'B_P1_OUT, W_M_X_BASE, C_NORM_W(56)', write: 'A_X_INNER(0)', pe: 'PE_Array MODE_MAC + RMSNorm_Mul (1-cycle pipe)', units: ['norm_sq16_fn', 'RSqrt_ROM 8K×16', 'RMSNorm_Mul'] },
+    desc: 'Chuẩn hóa RMSNorm v2 cho từng timestep (shift 21 cho Blk 0–3, shift 22 cho Blk 4) rồi chiếu sang d_inner.',
+    states: ['S_NORM_M1A_SQ_READ','S_NORM_M1A_SQ_WAIT','S_NORM_M1A_SQ_LATCH','S_NORM_M1A_SQ_NEXT','S_NORM_M1A_MEAN','S_M1A_MAC','S_M1A_WAIT','S_M1A_WRITE','S_M1A_NEXT']
+  },
+  M1B: {
+    id: 'M1B', name: '3.2 Norm + M1b', title: 'RMSNorm v2 + in_proj_z (d_out → d_inner)', colorKey: 'MAMBA', stateCount: 9, idRange: '13..16, 120..124',
+    formula: 'S = RSqrt_ROM(norm_sq_acc >> 21|22); z_gate = (x·γ·S) · W_M_Z',
+    getLoops: (c) => [{ name: 't_cnt', range: `0..${c.T_MAX-1}` }, { name: 'RMSNorm', range: `c_grp(0..${c.CH_OUT-1}) → RSqrt_ROM` }, { name: 'in_proj_z', range: `c_grp_m(0..${c.CH_M-1}) → mac_idx(0..${c.d_out-1}) → substep(0..3)` }],
+    datapath: { bank_sel: '1 (ram_b→ram_a)', read: 'B_P1_OUT, W_M_Z_BASE, C_NORM_W(56)', write: 'A_Z_GATE(8000)', pe: 'PE_Array MODE_MAC + RMSNorm_Mul', units: ['norm_sq16_fn', 'RSqrt_ROM', 'RMSNorm_Mul'] },
+    desc: 'Chiếu nhánh cổng z_gate lưu tại A_Z_GATE(8000). Lưu ý: S_M1B_MAC có ID=13 (báo cáo Bảng 4-1 ghi nhầm 13 là M2!).',
+    states: ['S_NORM_M1B_SQ_READ','S_NORM_M1B_SQ_WAIT','S_NORM_M1B_SQ_LATCH','S_NORM_M1B_SQ_NEXT','S_NORM_M1B_MEAN','S_M1B_MAC','S_M1B_WAIT','S_M1B_WRITE','S_M1B_NEXT']
+  },
+  M2: {
+    id: 'M2', name: '3.3 M2 (DWConv)', title: 'Depthwise Conv1d (k=4, causal pad=3)', colorKey: 'MAMBA', stateCount: 4, idRange: '17..20',
+    formula: 'x_conv[t] = sat_add16( Σ_{k=0..3} x_inner[t+k-3] ⊙ W_dw[k], C_M_DW_BIAS )',
+    getLoops: (c) => [{ name: 't_cnt', range: `0..${c.T_MAX-1}` }, { name: 'c_grp_m', range: `0..${c.CH_M-1}` }, { name: 'k_idx', range: '0..3' }],
+    datapath: { bank_sel: '0 (ram_a→ram_b)', read: 'A_X_INNER(0), W_M_DW_BASE, C_M_DW_BIAS(24)', write: 'B_X_CONV(0)', pe: 'PE_Array Vector MODE_MAC', units: ['sat_add16'] },
+    desc: 'Tích chập depthwise nhân quả k=4 trên 16 kênh song song.',
+    states: ['S_M2_MAC','S_M2_WAIT','S_M2_WRITE','S_M2_NEXT']
+  },
+  M3: {
+    id: 'M3', name: '3.4 M3 (SiLU)', title: 'SiLU Activation (16-lane LUT)', colorKey: 'MAMBA', stateCount: 4, idRange: '21..24',
+    formula: 'u_silu = Silu_LUT(x_conv)  [256 mức trên [-8, +8), 16 mức/đơn vị]',
+    getLoops: (c) => [{ name: 't_cnt', range: `0..${c.T_MAX-1}` }, { name: 'c_grp_m', range: `0..${c.CH_M-1}` }],
+    datapath: { bank_sel: '1 (ram_b→ram_a)', read: 'B_X_CONV(0)', write: 'A_X_INNER(0)', pe: 'Bypass', units: ['Silu_LUT × 16'] },
+    desc: 'Áp dụng SiLU tổ hợp cho 16 lane đồng thời qua Const_Storage.',
+    states: ['S_M3_READ','S_M3_WAIT','S_M3_WRITE','S_M3_NEXT']
+  },
+  M3CP: {
+    id: 'M3CP', name: '3.5 M3CP (Copy)', title: 'Copy u_silu → B_U_SAFE', colorKey: 'MAMBA', stateCount: 5, idRange: '40..44',
+    formula: 'B_U_SAFE(8000) ← A_X_INNER(0)',
+    getLoops: (c) => [{ name: 't_cnt', range: `0..${c.T_MAX-1}` }, { name: 'c_grp_m', range: `0..${c.CH_M-1}` }],
+    datapath: { bank_sel: '0 (ram_a→ram_b)', read: 'A_X_INNER(0)', write: 'B_U_SAFE(8000)', pe: 'Bypass', units: [] },
+    desc: 'Sao chép u_silu sang vùng an toàn B_U_SAFE trước khi M5 ghi đè delta vào A_X_INNER.',
+    states: ['S_M3CP_READ','S_M3CP_WAIT','S_M3CP_LATCH','S_M3CP_WRITE','S_M3CP_NEXT']
+  },
+  M4: {
+    id: 'M4', name: '3.6 M4 (x_proj)', title: 'x_proj (d_inner → 48: dt, B, C)', colorKey: 'MAMBA', stateCount: 4, idRange: '25..28',
+    formula: '[dt_raw, B, C] = u_silu · W_xproj  (3 nhóm cố định)',
+    getLoops: (c) => [{ name: 't_cnt', range: `0..${c.T_MAX-1}` }, { name: 'c_grp', range: '0..2' }, { name: 'mac_idx', range: `0..${c.d_inner-1}` }],
+    datapath: { bank_sel: '0 (ram_a→ram_b)', read: 'A_X_INNER(0), W_XPROJ_BASE_W', write: 'B_X_CONV(0) (stride 3)', pe: 'PE_Array MODE_MAC', units: [] },
+    desc: 'Chiếu u_silu ra 3 nhóm chứa dt_raw (DT_RANK), B (16) và C (16).',
+    states: ['S_M4_MAC','S_M4_WAIT','S_M4_WRITE','S_M4_NEXT']
+  },
+  M5: {
+    id: 'M5', name: '3.7 M5 (dt_proj)', title: 'dt_proj + Bias + Softplus', colorKey: 'MAMBA', stateCount: 5, idRange: '29..32, 39',
+    formula: 'delta = Softplus_LUT( sat_add16(dt_raw · W_dtproj, C_M_DT_BIAS) )',
+    getLoops: (c) => [{ name: 't_cnt', range: `0..${c.T_MAX-1}` }, { name: 'c_grp_m', range: `0..${c.CH_M-1}` }, { name: 'mac_idx', range: `0..${c.DT_RANK-1}` }],
+    datapath: { bank_sel: '1 (ram_b→ram_a)', read: 'B_X_CONV(0), W_DTPROJ_BASE, C_M_DT_BIAS(40)', write: 'A_X_INNER(0) (delta)', pe: 'PE_Array MODE_MAC', units: ['sat_add16', 'Softplus_LUT × 16'] },
+    desc: 'Chiếu dt_raw lên d_inner, cộng bias và qua Softplus_LUT tạo delta ≥ 0.',
+    states: ['S_M5_MAC','S_M5_WAIT','S_M5_LATCH','S_M5_WRITE','S_M5_NEXT']
+  },
+  M6: {
+    id: 'M6', name: '3.8 M6a + M6b (SSM Scan)', title: 'Selective Scan — Xen kẽ M6a & M6b theo t_cnt', colorKey: 'MAMBA', stateCount: 41, idRange: '45..62, 64..86',
+    formula: 'M6a: dA=exp(δ·A), dB=δ·B_scalar, h=dA⊙h+dB⊙u  |  M6b: y=Σ(C·h)+D⊙u',
+    getLoops: (c) => [{ name: 'Init H', range: `c_grp_m(0..${c.CH_M-1}) × s_idx(0..15) → 0` }, { name: 't_cnt (ngoài)', range: `0..${c.T_MAX-1} (M6a → M6b → t_cnt++ → M6a)` }, { name: 'M6a / M6b', range: `c_grp_m(0..${c.CH_M-1}) → s_idx(0..15)` }],
+    datapath: { bank_sel: 'Đảo liên tục ram_a (delta, h) ↔ ram_b (B, C, u, y)', read: 'A_X_INNER, B_X_CONV, A_H_STATE, B_U_SAFE, W_ALOG, W_DPARAM', write: 'A_H_STATE(17000), B_Y_SSM(8000)', pe: 'PE_Array Vector MUL & MAC', units: ['Exp_LUT × 16', 'sat_add16'] },
+    desc: 'Cụm lớn nhất (41 state). Chú ý: dB = delta * B_scalar (KHÔNG phải B_scalar * u_inner như báo cáo ghi).',
+    states: [
+      'S_M6A_INIT_H','S_M6A_INIT_NEXT',
+      'S_M6A_DA_READ','S_M6A_DA_WAIT','S_M6A_DA_LATCH','S_M6A_DA_WAIT2','S_M6A_DA_CAP',
+      'S_M6A_DB_READ','S_M6A_DB_WAIT','S_M6A_DB_LATCH','S_M6A_DB_WAIT2','S_M6A_DB_CAP',
+      'S_M6A_T1_READ','S_M6A_T1_WAIT','S_M6A_T1_LATCH','S_M6A_T1_WAIT2','S_M6A_T1_CAP',
+      'S_M6A_T2_READ','S_M6A_T2_WAIT','S_M6A_T2_LATCH','S_M6A_T2_WAIT2','S_M6A_T2_CAP',
+      'S_M6A_HW','S_M6A_NEXT',
+      'S_M6B_INIT','S_M6B_RH_READ','S_M6B_RH_WAIT','S_M6B_RH_LATCH',
+      'S_M6B_RC_READ','S_M6B_RC_WAIT','S_M6B_RC_LATCH','S_M6B_RC_WAIT2','S_M6B_S_NEXT','S_M6B_CAP_Y',
+      'S_M6B_DU_READ','S_M6B_DU_WAIT','S_M6B_DU_LATCH','S_M6B_DU_WAIT2','S_M6B_DU_CAP',
+      'S_M6B_WRITE','S_M6B_NEXT'
+    ]
+  },
+  M7_M8: {
+    id: 'M7_M8', name: '3.9 M7 (Gate) & M8 (out_proj)', title: 'M7 Gating y⊙SiLU(z) & M8 out_proj', colorKey: 'MAMBA', stateCount: 13, idRange: '100..112',
+    formula: 'M7: y_gated = y_ssm ⊙ SiLU(z)  |  M8: mamba_out = y_gated · W_outproj',
+    getLoops: (c) => [{ name: 'M7 Gate', range: `t_cnt(0..${c.T_MAX-1}) → c_grp_m(0..${c.CH_M-1})` }, { name: 'M8 out_proj', range: `t_cnt(0..${c.T_MAX-1}) → c_grp(0..${c.CH_OUT-1}) → mac_idx(0..${c.d_inner-1})` }],
+    datapath: { bank_sel: 'M7 ghi đè B_Y_SSM; M8 ghi A_MAMBA_OUT(8000)', read: 'B_Y_SSM, A_Z_GATE, W_OUTPROJ_BASE', write: 'B_Y_SSM → A_MAMBA_OUT(8000)', pe: 'M7: Vector MUL; M8: Scalar MAC', units: ['Silu_LUT × 16'] },
+    desc: 'M7 nhân cổng y_ssm với SiLU(z). M8 chiếu ngược về d_out và bật done_mamba=1. Lưu ý: S_M8_MAC có ID=109 (báo cáo Bảng 4-1 nhầm 109 là ENC+FC!).',
+    states: ['S_M7_RY_READ','S_M7_RY_WAIT','S_M7_RY_LATCH','S_M7_RZ_READ','S_M7_RZ_WAIT','S_M7_RZ_LATCH','S_M7_PE_WAIT2','S_M7_WRITE','S_M7_NEXT','S_M8_MAC','S_M8_WAIT','S_M8_WRITE','S_M8_NEXT']
+  }
+};
+PHASES.MAMBA.states = Object.values(MAMBA_SUBBLOCKS).flatMap(sb => sb.states);
+
+// Build all 136 individual states
+const STATES = {};
+function addSt(id, name, phase, sub, desc, actions, trans, extra = {}) {
+  STATES[name] = { id, name, phase, subblock: sub, desc, actions, transitions: trans, ...extra };
+}
+
+addSt(0,'S_IDLE','IDLE',null,'Chờ start=1, chốt chế độ enc_mode, head_mode, need_pool, cascade_mode.',['Reset done_*, t_cnt, gap_sum','Chốt cấu hình chạy'],[{to:'S_ENC_MAC',cond:'start & enc_mode=1'},{to:'S_P1_MAC',cond:'start & enc_mode=0'},{to:'S_IDLE',cond:'!start'}]);
+addSt(63,'S_DONE','DONE',null,'Bật cờ hoàn thành 1 chu kỳ rồi về S_IDLE.',['done_phase1=done_inception=done_mamba=done_all=1'],[{to:'S_IDLE',cond:'luôn chuyển'}]);
+
+// ENCODER
+addSt(128,'S_ENC_MAC','ENCODER',null,'MAC 12 đạo trình ECG × 16 lane trọng số Encoder.',['Đọc B_ENC_IN_BASE+t_cnt & W_ENC_BASE+c_grp*16+mac_idx','PE_Array MODE_MAC (mac_idx=0..11)'],[{to:'S_ENC_MAC',cond:'substep 0..2 hoặc mac_idx!=11'},{to:'S_ENC_WAIT',cond:'substep==2 & mac_idx==11'}],{substeps:['0: Phát m_rd_addr (ram_b), w_rd_addr','1: Chờ BRAM','2: Nạp pe_A, pe_B, pe_clear']});
+addSt(129,'S_ENC_WAIT','ENCODER',null,'Chờ 1 chu kỳ PE_Array.',['Đợi pe_out'],[{to:'S_ENC_WRITE',cond:'luôn chuyển'}]);
+addSt(130,'S_ENC_WRITE','ENCODER',null,'Cộng bias bão hòa C_ENC_BIAS và ghi A_INPUT_BASE (ram_a).',['m_we<=1; bank_sel<=1; m_wr_addr<=A_INPUT_BASE+t_cnt*4+c_grp'],[{to:'S_ENC_NEXT',cond:'luôn chuyển'}]);
+addSt(131,'S_ENC_NEXT','ENCODER',null,'Lặp c_grp(0..3) và t_cnt(0..T_ENC-1); xong nhảy thẳng S_P1_MAC.',['Xong: done_encoder<=1; bank_sel<=0; c_rd_addr<=C_P1_BIAS'],[{to:'S_ENC_MAC',cond:'còn c_grp hoặc t_cnt'},{to:'S_P1_MAC',cond:'xong [done_encoder=1]'}]);
+addSt(132,'S_ENC_DONE','ENCODER',null,'UNUSED: Khai báo localparam 8\'d132 nhưng không có trong case(state).',['Không thực thi (S_ENC_NEXT nhảy thẳng S_P1_MAC)'],[],{unused:true, auditNote:'State khai báo dư trong RTL (không nằm trong case(state)).'});
+
+// P1
+addSt(1,'S_P1_MAC','P1',null,'MAC Conv1x1 cho Phase 1 (d_in kênh).',['Đọc A_INPUT_BASE & W_P1_BASE','PE_Array MODE_MAC'],[{to:'S_P1_MAC',cond:'substep 0..2 hoặc mac_idx!=d_in_last'},{to:'S_P1_WAIT',cond:'substep==2 & mac_idx==d_in_last'}],{substeps:['0: Set m_rd_addr, w_rd_addr','1: Chờ BRAM','2: Nạp pe_A, pe_B, pe_clear']});
+addSt(2,'S_P1_WAIT','P1',null,'Chờ 1 chu kỳ PE_Array.',['Đợi pe_out'],[{to:'S_P1_WRITE',cond:'luôn chuyển'}]);
+addSt(3,'S_P1_WRITE','P1',null,'Cộng bias C_P1_BIAS (sat_add16) và ghi B_P1_OUT (ram_b).',['m_we<=1; m_wr_addr<=B_P1_OUT+t_stride_out+c_grp'],[{to:'S_P1_NEXT',cond:'luôn chuyển'}]);
+addSt(4,'S_P1_NEXT','P1',null,'Lặp c_grp, t_cnt; xong bật done_phase1=1 sang Inception.',['Xong: done_phase1<=1; branch_id<=0; bank_sel<=1'],[{to:'S_P1_MAC',cond:'còn c_grp hoặc t_cnt'},{to:'S_BR_MAC',cond:'xong [done_phase1=1]'}]);
+
+// INCEPTION
+addSt(5,'S_BR_MAC','INCEPTION',null,'MAC cho 5 nhánh Inception (Bot, B1 MaxPool+Conv, B2 k=9, B3 k=19, B4 k=39).',['Nhánh B1 dùng 7 substep (0..6) lấy max(t_prev,t_cnt,t_next)'],[{to:'S_BR_MAC',cond:'còn substep / mac_idx / k_idx'},{to:'S_BR_WAIT',cond:'mac_idx==mac_target & k_idx==k_target'}],{substeps:['0: Đọc dữ liệu (B1 đọc t_prev)','1: Chờ BRAM','2: Nhánh thường→MAC; B1→lưu max_buf & đọc t_cnt','3 (B1): Chờ t_cnt','4 (B1): elem_max16 & đọc t_next','5 (B1): Chờ t_next','6 (B1): elem_max16 cuối & MAC']});
+addSt(6,'S_BR_WAIT','INCEPTION',null,'Chờ 1 chu kỳ PE_Array.',['Đợi pe_out'],[{to:'S_BR_WRITE',cond:'luôn chuyển'}]);
+addSt(7,'S_BR_WRITE','INCEPTION',null,'Ghi kết quả nhánh hiện tại vào A_BOT / A_CH1 / B_CH2..4.',['m_we<=1; m_wr_addr<=current_out_base+t_cnt*br_dim_groups+c_grp_br'],[{to:'S_BR_NEXT',cond:'luôn chuyển'}]);
+addSt(8,'S_BR_NEXT','INCEPTION',null,'Chuyển t_cnt → c_grp_br → branch_id (0..4); xong sang Mamba.',['Xong branch 4: done_inception<=1; norm_sq_acc<=0; bank_sel<=1'],[{to:'S_BR_MAC',cond:'còn t_cnt / c_grp_br / branch_id<4'},{to:'S_NORM_M1A_SQ_READ',cond:'branch_id==4 xong [done_inception=1]'},{to:'S_DONE',cond:'default'}]);
+
+// MAMBA M1A
+addSt(115,'S_NORM_M1A_SQ_READ','MAMBA','M1A','Đọc B_P1_OUT[t_cnt, c_grp] tính tổng bình phương RMSNorm M1a.',['m_rd_addr<=B_P1_OUT+t_stride_out+c_grp'],[{to:'S_NORM_M1A_SQ_WAIT',cond:'luôn chuyển'}]);
+addSt(116,'S_NORM_M1A_SQ_WAIT','MAMBA','M1A','Chờ BRAM 1 chu kỳ.',['Đợi m_rd_data'],[{to:'S_NORM_M1A_SQ_LATCH',cond:'luôn chuyển'}]);
+addSt(117,'S_NORM_M1A_SQ_LATCH','MAMBA','M1A','Cộng dồn tổng bình phương 16 lane vào norm_sq_acc (40-bit).',['norm_sq_acc<=norm_sq_acc+norm_sq16_fn(m_rd_data)'],[{to:'S_NORM_M1A_SQ_NEXT',cond:'luôn chuyển'}]);
+addSt(118,'S_NORM_M1A_SQ_NEXT','MAMBA','M1A','Duyệt hết CH_OUT nhóm.',['c_grp++ hoặc sang MEAN'],[{to:'S_NORM_M1A_SQ_READ',cond:'c_grp!=ch_out_last'},{to:'S_NORM_M1A_MEAN',cond:'c_grp==ch_out_last'}]);
+addSt(119,'S_NORM_M1A_MEAN','MAMBA','M1A','Tra RSqrt_ROM 8K×16 (shift 21 blk 0–3, shift 22 blk 4).',['norm_S_reg<=$signed(rsqrt_rom_data)'],[{to:'S_M1A_MAC',cond:'luôn chuyển'}]);
+addSt(9,'S_M1A_MAC','MAMBA','M1A','MAC in_proj_x (d_out→d_inner) qua RMSNorm_Mul 1-cycle pipe.',['Đọc B_P1_OUT, W_M_X_BASE, C_NORM_W'],[{to:'S_M1A_MAC',cond:'substep 0..3 hoặc mac_idx!=d_out-1'},{to:'S_M1A_WAIT',cond:'substep==3 & mac_idx==d_out-1'}],{substeps:['0: Set địa chỉ','1: Chờ BRAM','2: RMSNorm_Mul chốt tầng 1','3: Lấy rms_norm_out → pe_A, MAC']});
+addSt(10,'S_M1A_WAIT','MAMBA','M1A','Chờ PE_Array 1 chu kỳ.',['Đợi pe_out'],[{to:'S_M1A_WRITE',cond:'luôn chuyển'}]);
+addSt(11,'S_M1A_WRITE','MAMBA','M1A','Ghi x_inner vào A_X_INNER(0).',['m_we<=1; m_wr_addr<=A_X_INNER+t_stride_m+c_grp_m'],[{to:'S_M1A_NEXT',cond:'luôn chuyển'}]);
+addSt(12,'S_M1A_NEXT','MAMBA','M1A','Cập nhật c_grp_m và t_cnt cho M1a.',['Hết t_cnt sang M1b'],[{to:'S_M1A_MAC',cond:'c_grp_m!=ch_m_last'},{to:'S_NORM_M1A_SQ_READ',cond:'t_cnt!=t_last'},{to:'S_NORM_M1B_SQ_READ',cond:'xong M1a'}]);
+
+// MAMBA M1B
+addSt(120,'S_NORM_M1B_SQ_READ','MAMBA','M1B','Đọc B_P1_OUT cho RMSNorm M1b.',['m_rd_addr<=B_P1_OUT+t_stride_out+c_grp'],[{to:'S_NORM_M1B_SQ_WAIT',cond:'luôn chuyển'}]);
+addSt(121,'S_NORM_M1B_SQ_WAIT','MAMBA','M1B','Chờ BRAM 1 chu kỳ.',['Đợi m_rd_data'],[{to:'S_NORM_M1B_SQ_LATCH',cond:'luôn chuyển'}]);
+addSt(122,'S_NORM_M1B_SQ_LATCH','MAMBA','M1B','Cộng dồn norm_sq_acc.',['norm_sq_acc<=norm_sq_acc+norm_sq16_fn(m_rd_data)'],[{to:'S_NORM_M1B_SQ_NEXT',cond:'luôn chuyển'}]);
+addSt(123,'S_NORM_M1B_SQ_NEXT','MAMBA','M1B','Duyệt hết CH_OUT nhóm.',['c_grp++ hoặc sang MEAN'],[{to:'S_NORM_M1B_SQ_READ',cond:'c_grp!=ch_out_last'},{to:'S_NORM_M1B_MEAN',cond:'c_grp==ch_out_last'}]);
+addSt(124,'S_NORM_M1B_MEAN','MAMBA','M1B','Chốt norm_S_reg từ RSqrt_ROM.',['norm_S_reg<=$signed(rsqrt_rom_data)'],[{to:'S_M1B_MAC',cond:'luôn chuyển'}]);
+addSt(13,'S_M1B_MAC','MAMBA','M1B','MAC in_proj_z (d_out→d_inner) với W_M_Z_BASE và RMSNorm_Mul.',['Đọc B_P1_OUT, W_M_Z_BASE, C_NORM_W'],[{to:'S_M1B_MAC',cond:'substep 0..3 hoặc mac_idx!=d_out-1'},{to:'S_M1B_WAIT',cond:'substep==3 & mac_idx==d_out-1'}],{substeps:['0: Set địa chỉ','1: Chờ BRAM','2: RMSNorm_Mul pipe','3: MAC'], auditNote:'Báo cáo Bảng 4-1 & Hình 4-1 ghi nhầm mã state 13 là "M2 Depthwise Conv". Thực tế 13 là S_M1B_MAC (in_proj_z), còn M2 là 17..20!'});
+addSt(14,'S_M1B_WAIT','MAMBA','M1B','Chờ PE_Array 1 chu kỳ.',['Đợi pe_out'],[{to:'S_M1B_WRITE',cond:'luôn chuyển'}]);
+addSt(15,'S_M1B_WRITE','MAMBA','M1B','Ghi z_gate vào A_Z_GATE(8000).',['m_we<=1; m_wr_addr<=A_Z_GATE+t_stride_m+c_grp_m'],[{to:'S_M1B_NEXT',cond:'luôn chuyển'}]);
+addSt(16,'S_M1B_NEXT','MAMBA','M1B','Lặp c_grp_m, t_cnt; xong chuyển M2.',['Xong: bank_sel<=0; k_idx<=0'],[{to:'S_M1B_MAC',cond:'c_grp_m!=ch_m_last'},{to:'S_NORM_M1B_SQ_READ',cond:'t_cnt!=t_last'},{to:'S_M2_MAC',cond:'xong M1b'}]);
+
+// M2..M5
+addSt(17,'S_M2_MAC','MAMBA','M2','Depthwise Conv1d k=4 causal pad=3 (PE_Array vector mode).',['pe_a_is_vector<=1; pe_op_mode<=MODE_MAC'],[{to:'S_M2_MAC',cond:'substep 0..2 hoặc k_idx!=3'},{to:'S_M2_WAIT',cond:'substep==2 & k_idx==3'}],{substeps:['0: Set địa chỉ (padding→0)','1: Chờ BRAM','2: Vector MAC']});
+addSt(18,'S_M2_WAIT','MAMBA','M2','Tắt pe_a_is_vector, chờ PE_Array.',['pe_a_is_vector<=0'],[{to:'S_M2_WRITE',cond:'luôn chuyển'}]);
+addSt(19,'S_M2_WRITE','MAMBA','M2','Cộng C_M_DW_BIAS và ghi B_X_CONV(0).',['m_we<=1; m_wr_data<=sat_add16(pe_out, c_rd_data)'],[{to:'S_M2_NEXT',cond:'luôn chuyển'}]);
+addSt(20,'S_M2_NEXT','MAMBA','M2','Lặp c_grp_m, t_cnt; xong chuyển M3.',['Xong: bank_sel<=1'],[{to:'S_M2_MAC',cond:'còn vòng lặp'},{to:'S_M3_READ',cond:'xong M2'}]);
+
+addSt(21,'S_M3_READ','MAMBA','M3','Đọc B_X_CONV đưa vào 16-lane Silu_LUT.',['m_rd_addr<=B_X_CONV+t_stride_m+c_grp_m'],[{to:'S_M3_WAIT',cond:'luôn chuyển'}]);
+addSt(22,'S_M3_WAIT','MAMBA','M3','Chờ BRAM 1 chu kỳ.',['Silu_LUT tính tổ hợp'],[{to:'S_M3_WRITE',cond:'luôn chuyển'}]);
+addSt(23,'S_M3_WRITE','MAMBA','M3','Ghi silu_o[0..15] vào A_X_INNER(0).',['m_we<=1; m_wr_data<=silu_o'],[{to:'S_M3_NEXT',cond:'luôn chuyển'}]);
+addSt(24,'S_M3_NEXT','MAMBA','M3','Lặp c_grp_m, t_cnt; xong chuyển M3CP.',['Xong: bank_sel<=0'],[{to:'S_M3_READ',cond:'còn vòng lặp'},{to:'S_M3CP_READ',cond:'xong M3'}]);
+
+addSt(40,'S_M3CP_READ','MAMBA','M3CP','Đọc u_silu từ A_X_INNER(0).',['m_rd_addr<=A_X_INNER+t_stride_m+c_grp_m'],[{to:'S_M3CP_WAIT',cond:'luôn chuyển'}]);
+addSt(41,'S_M3CP_WAIT','MAMBA','M3CP','Chờ BRAM 1 chu kỳ.',['Đợi m_rd_data'],[{to:'S_M3CP_LATCH',cond:'luôn chuyển'}]);
+addSt(42,'S_M3CP_LATCH','MAMBA','M3CP','Chốt m_wr_data <= m_rd_data.',['m_wr_data<=m_rd_data'],[{to:'S_M3CP_WRITE',cond:'luôn chuyển'}]);
+addSt(43,'S_M3CP_WRITE','MAMBA','M3CP','Ghi B_U_SAFE(8000).',['m_we<=1; m_wr_addr<=B_U_SAFE+t_stride_m+c_grp_m'],[{to:'S_M3CP_NEXT',cond:'luôn chuyển'}]);
+addSt(44,'S_M3CP_NEXT','MAMBA','M3CP','Lặp c_grp_m, t_cnt; xong chuyển M4.',['Xong: bank_sel<=0; c_grp<=0'],[{to:'S_M3CP_READ',cond:'còn vòng lặp'},{to:'S_M4_MAC',cond:'xong M3CP'}]);
+
+addSt(25,'S_M4_MAC','MAMBA','M4','MAC x_proj (d_inner → 48, 3 nhóm).',['Đọc A_X_INNER & W_XPROJ_BASE_W'],[{to:'S_M4_MAC',cond:'substep 0..2 hoặc mac_idx!=d_inner_last'},{to:'S_M4_WAIT',cond:'substep==2 & mac_idx==d_inner_last'}],{substeps:['0: Set địa chỉ','1: Chờ BRAM','2: Scalar MAC']});
+addSt(26,'S_M4_WAIT','MAMBA','M4','Chờ PE_Array 1 chu kỳ.',['Đợi pe_out'],[{to:'S_M4_WRITE',cond:'luôn chuyển'}]);
+addSt(27,'S_M4_WRITE','MAMBA','M4','Ghi x_proj vào B_X_CONV (stride 3).',['m_we<=1; m_wr_addr<=B_X_CONV+t_stride_xp+c_grp'],[{to:'S_M4_NEXT',cond:'luôn chuyển'}]);
+addSt(28,'S_M4_NEXT','MAMBA','M4','Lặp c_grp(0..2), t_cnt; xong chuyển M5.',['Xong: bank_sel<=1'],[{to:'S_M4_MAC',cond:'còn vòng lặp'},{to:'S_M5_MAC',cond:'xong M4'}]);
+
+addSt(29,'S_M5_MAC','MAMBA','M5','MAC dt_proj (DT_RANK → d_inner).',['Đọc B_X_CONV, W_DTPROJ_BASE, C_M_DT_BIAS'],[{to:'S_M5_MAC',cond:'substep 0..2 hoặc mac_idx!=dt_last'},{to:'S_M5_WAIT',cond:'substep==2 & mac_idx==dt_last'}],{substeps:['0: Set địa chỉ','1: Chờ BRAM','2: Scalar MAC']});
+addSt(30,'S_M5_WAIT','MAMBA','M5','Chờ PE_Array 1 chu kỳ.',['Đợi pe_out'],[{to:'S_M5_LATCH',cond:'luôn chuyển'}]);
+addSt(39,'S_M5_LATCH','MAMBA','M5','Cộng C_M_DT_BIAS vào dt_lane[0..15] (input Softplus_LUT).',['dt_lane<=sat_add16(pe_out, c_rd_data)'],[{to:'S_M5_WRITE',cond:'luôn chuyển'}]);
+addSt(31,'S_M5_WRITE','MAMBA','M5','Ghi sp_o[0..15] (delta) vào A_X_INNER(0).',['m_we<=1; m_wr_data<=sp_o'],[{to:'S_M5_NEXT',cond:'luôn chuyển'}]);
+addSt(32,'S_M5_NEXT','MAMBA','M5','Lặp c_grp_m, t_cnt; xong chuyển M6A_INIT_H.',['Xong: s_idx<=0; bank_sel<=1'],[{to:'S_M5_MAC',cond:'còn vòng lặp'},{to:'S_M6A_INIT_H',cond:'xong M5'}]);
+
+// M6A + M6B
+addSt(45,'S_M6A_INIT_H','MAMBA','M6','Xóa A_H_STATE về 0.',['m_we<=1; bank_sel<=1; m_wr_data<=0'],[{to:'S_M6A_INIT_NEXT',cond:'luôn chuyển'}]);
+addSt(46,'S_M6A_INIT_NEXT','MAMBA','M6','Lặp s_idx(0..15), c_grp_m.',['Xong: bắt đầu S_M6A_DA_READ'],[{to:'S_M6A_INIT_H',cond:'còn s_idx/c_grp_m'},{to:'S_M6A_DA_READ',cond:'xong Init H'}]);
+
+addSt(47,'S_M6A_DA_READ','MAMBA','M6','[dA] Đọc delta (A_X_INNER) và A_log (W_ALOG_BASE).',['bank_sel<=0'],[{to:'S_M6A_DA_WAIT',cond:'luôn chuyển'}]);
+addSt(48,'S_M6A_DA_WAIT','MAMBA','M6','[dA] Chờ BRAM.',['Đợi dữ liệu'],[{to:'S_M6A_DA_LATCH',cond:'luôn chuyển'}]);
+addSt(49,'S_M6A_DA_LATCH','MAMBA','M6','[dA] Nhân vector delta ⊙ A_log (MODE_MUL).',['pe_A_vec<=m_rd_data; pe_B<=w_rd_data; MODE_MUL'],[{to:'S_M6A_DA_WAIT2',cond:'luôn chuyển'}]);
+addSt(50,'S_M6A_DA_WAIT2','MAMBA','M6','[dA] Chờ PE_Array → Exp_LUT.',['Đợi pe_out'],[{to:'S_M6A_DA_CAP',cond:'luôn chuyển'}]);
+addSt(51,'S_M6A_DA_CAP','MAMBA','M6','[dA] Chốt dA_reg <= exp_o = exp(delta·A).',['dA_reg[0..15]<=exp_o[0..15]'],[{to:'S_M6A_DB_READ',cond:'luôn chuyển'}],{auditNote:'Báo cáo Bảng 4-1 & Hình 4-1 ghi nhầm mã state 51 là "M4+M5 (var)". Thực tế 51 là S_M6A_DA_CAP (thuộc M6a SSM Scan)!'});
+
+addSt(52,'S_M6A_DB_READ','MAMBA','M6','[dB] Đọc B_scalar từ B_X_CONV.',['bank_sel<=1'],[{to:'S_M6A_DB_WAIT',cond:'luôn chuyển'}]);
+addSt(53,'S_M6A_DB_WAIT','MAMBA','M6','[dB] Chờ BRAM.',['Đợi m_rd_data'],[{to:'S_M6A_DB_LATCH',cond:'luôn chuyển'}]);
+addSt(54,'S_M6A_DB_LATCH','MAMBA','M6','[dB] Nhân vector delta (đang giữ ở pe_A_vec) ⊙ B_scalar.',['pe_B<={16{B_scalar}}; MODE_MUL'],[{to:'S_M6A_DB_WAIT2',cond:'luôn chuyển'}],{auditNote:'Báo cáo Mục 3.5.7 viết nhầm "dB = B_scalar × u_inner". Trong RTL, pe_A_vec vẫn giữ delta từ pha DA nên phép nhân đúng là dB = delta × B_scalar!'});
+addSt(55,'S_M6A_DB_WAIT2','MAMBA','M6','[dB] Chờ PE_Array.',['Đợi pe_out'],[{to:'S_M6A_DB_CAP',cond:'luôn chuyển'}]);
+addSt(56,'S_M6A_DB_CAP','MAMBA','M6','[dB] Chốt dB_reg <= pe_out.',['dB_reg<=pe_out'],[{to:'S_M6A_T1_READ',cond:'luôn chuyển'}]);
+
+addSt(57,'S_M6A_T1_READ','MAMBA','M6','[T1] Đọc h[t-1] từ A_H_STATE.',['bank_sel<=0'],[{to:'S_M6A_T1_WAIT',cond:'luôn chuyển'}]);
+addSt(58,'S_M6A_T1_WAIT','MAMBA','M6','[T1] Chờ BRAM.',['Đợi m_rd_data'],[{to:'S_M6A_T1_LATCH',cond:'luôn chuyển'}]);
+addSt(59,'S_M6A_T1_LATCH','MAMBA','M6','[T1] Nhân dA_reg ⊙ h[t-1].',['pe_A_vec<=dA_reg; pe_B<=m_rd_data; MODE_MUL'],[{to:'S_M6A_T1_WAIT2',cond:'luôn chuyển'}]);
+addSt(60,'S_M6A_T1_WAIT2','MAMBA','M6','[T1] Chờ PE_Array.',['Đợi pe_out'],[{to:'S_M6A_T1_CAP',cond:'luôn chuyển'}]);
+addSt(61,'S_M6A_T1_CAP','MAMBA','M6','[T1] Chốt term1_reg <= pe_out.',['term1_reg<=pe_out'],[{to:'S_M6A_T2_READ',cond:'luôn chuyển'}]);
+
+addSt(62,'S_M6A_T2_READ','MAMBA','M6','[T2] Đọc u_silu từ B_U_SAFE.',['bank_sel<=1'],[{to:'S_M6A_T2_WAIT',cond:'luôn chuyển'}]);
+addSt(64,'S_M6A_T2_WAIT','MAMBA','M6','[T2] Chờ BRAM.',['Đợi m_rd_data'],[{to:'S_M6A_T2_LATCH',cond:'luôn chuyển'}]);
+addSt(65,'S_M6A_T2_LATCH','MAMBA','M6','[T2] Nhân dB_reg ⊙ u_silu.',['pe_A_vec<=dB_reg; pe_B<=m_rd_data; MODE_MUL'],[{to:'S_M6A_T2_WAIT2',cond:'luôn chuyển'}]);
+addSt(66,'S_M6A_T2_WAIT2','MAMBA','M6','[T2] Chờ PE_Array.',['Đợi pe_out'],[{to:'S_M6A_T2_CAP',cond:'luôn chuyển'}]);
+addSt(67,'S_M6A_T2_CAP','MAMBA','M6','[T2] Chốt term2_reg <= pe_out.',['term2_reg<=pe_out'],[{to:'S_M6A_HW',cond:'luôn chuyển'}]);
+
+addSt(68,'S_M6A_HW','MAMBA','M6','Ghi h[t] = sat_add16(term1, term2) vào A_H_STATE.',['bank_sel<=1; m_we<=1'],[{to:'S_M6A_NEXT',cond:'luôn chuyển'}]);
+addSt(69,'S_M6A_NEXT','MAMBA','M6','Lặp s_idx, c_grp_m; xong M6a của t_cnt → sang M6b.',['pe_a_is_vector<=0'],[{to:'S_M6A_DA_READ',cond:'còn s_idx/c_grp_m'},{to:'S_M6B_INIT',cond:'xong M6a cho t_cnt'}]);
+
+addSt(70,'S_M6B_INIT','MAMBA','M6','Khởi tạo s_idx=0 cho tính y = Σ(C·h) + D·u.',['s_idx<=0; bank_sel<=0'],[{to:'S_M6B_RH_READ',cond:'luôn chuyển'}]);
+addSt(71,'S_M6B_RH_READ','MAMBA','M6','Đọc h[t, s_idx] từ A_H_STATE.',['bank_sel<=0'],[{to:'S_M6B_RH_WAIT',cond:'luôn chuyển'}]);
+addSt(72,'S_M6B_RH_WAIT','MAMBA','M6','Chờ BRAM.',['Đợi m_rd_data'],[{to:'S_M6B_RH_LATCH',cond:'luôn chuyển'}]);
+addSt(73,'S_M6B_RH_LATCH','MAMBA','M6','Chốt h_reg <= m_rd_data.',['h_reg<=m_rd_data'],[{to:'S_M6B_RC_READ',cond:'luôn chuyển'}]);
+addSt(74,'S_M6B_RC_READ','MAMBA','M6','Đọc C_scalar từ B_X_CONV.',['bank_sel<=1'],[{to:'S_M6B_RC_WAIT',cond:'luôn chuyển'}],{auditNote:'Hình 4-1 trong báo cáo ghi nhầm mã state 74 là "FIN/CASCADE". Thực tế 74 là S_M6B_RC_READ (thuộc M6b SSM Scan)!'});
+addSt(75,'S_M6B_RC_WAIT','MAMBA','M6','Chờ BRAM.',['Đợi m_rd_data'],[{to:'S_M6B_RC_LATCH',cond:'luôn chuyển'}]);
+addSt(76,'S_M6B_RC_LATCH','MAMBA','M6','Tích lũy h_reg ⊙ C_scalar (MODE_MAC).',['pe_clear<=(s_idx==0)'],[{to:'S_M6B_RC_WAIT2',cond:'luôn chuyển'}]);
+addSt(77,'S_M6B_RC_WAIT2','MAMBA','M6','Xóa pe_B=0, chờ PE_Array.',['pe_B<=0'],[{to:'S_M6B_S_NEXT',cond:'luôn chuyển'}]);
+addSt(78,'S_M6B_S_NEXT','MAMBA','M6','Lặp s_idx(0..15).',['s_idx++ hoặc CAP_Y'],[{to:'S_M6B_RH_READ',cond:'s_idx!=15'},{to:'S_M6B_CAP_Y',cond:'s_idx==15'}]);
+addSt(79,'S_M6B_CAP_Y','MAMBA','M6','Chốt y_acc_reg <= pe_out = Σ(C·h).',['y_acc_reg<=pe_out'],[{to:'S_M6B_DU_READ',cond:'luôn chuyển'}]);
+addSt(80,'S_M6B_DU_READ','MAMBA','M6','Đọc u_silu (B_U_SAFE) và D (W_DPARAM_BASE).',['bank_sel<=1'],[{to:'S_M6B_DU_WAIT',cond:'luôn chuyển'}]);
+addSt(81,'S_M6B_DU_WAIT','MAMBA','M6','Chờ BRAM.',['Đợi dữ liệu'],[{to:'S_M6B_DU_LATCH',cond:'luôn chuyển'}]);
+addSt(82,'S_M6B_DU_LATCH','MAMBA','M6','Nhân D ⊙ u_silu (MODE_MUL).',['pe_A_vec<=w_rd_data; pe_B<=m_rd_data'],[{to:'S_M6B_DU_WAIT2',cond:'luôn chuyển'}]);
+addSt(83,'S_M6B_DU_WAIT2','MAMBA','M6','Chờ PE_Array.',['Đợi pe_out'],[{to:'S_M6B_DU_CAP',cond:'luôn chuyển'}]);
+addSt(84,'S_M6B_DU_CAP','MAMBA','M6','Chốt du_reg <= pe_out.',['du_reg<=pe_out'],[{to:'S_M6B_WRITE',cond:'luôn chuyển'}]);
+addSt(85,'S_M6B_WRITE','MAMBA','M6','Ghi y_ssm = sat_add16(y_acc, du) vào B_Y_SSM(8000).',['bank_sel<=0; m_we<=1'],[{to:'S_M6B_NEXT',cond:'luôn chuyển'}]);
+addSt(86,'S_M6B_NEXT','MAMBA','M6','Xong c_grp_m của t_cnt → t_cnt++ quay lại M6a; xong hết → M7.',['pe_a_is_vector<=0'],[{to:'S_M6B_INIT',cond:'c_grp_m!=ch_m_last'},{to:'S_M6A_DA_READ',cond:'t_cnt!=t_last (t_cnt++)'},{to:'S_M7_RY_READ',cond:'xong toàn bộ t_cnt'}]);
+
+// M7 & M8
+addSt(100,'S_M7_RY_READ','MAMBA','M7_M8','[M7] Đọc y_ssm từ B_Y_SSM.',['bank_sel<=1'],[{to:'S_M7_RY_WAIT',cond:'luôn chuyển'}]);
+addSt(101,'S_M7_RY_WAIT','MAMBA','M7_M8','[M7] Chờ BRAM.',['Đợi m_rd_data'],[{to:'S_M7_RY_LATCH',cond:'luôn chuyển'}]);
+addSt(102,'S_M7_RY_LATCH','MAMBA','M7_M8','[M7] Chốt y_reg <= m_rd_data.',['y_reg<=m_rd_data'],[{to:'S_M7_RZ_READ',cond:'luôn chuyển'}]);
+addSt(103,'S_M7_RZ_READ','MAMBA','M7_M8','[M7] Đọc z_gate từ A_Z_GATE → Silu_LUT.',['bank_sel<=0'],[{to:'S_M7_RZ_WAIT',cond:'luôn chuyển'}]);
+addSt(104,'S_M7_RZ_WAIT','MAMBA','M7_M8','[M7] Chờ BRAM.',['Silu_LUT tính tổ hợp'],[{to:'S_M7_RZ_LATCH',cond:'luôn chuyển'}]);
+addSt(105,'S_M7_RZ_LATCH','MAMBA','M7_M8','[M7] Nhân y_reg ⊙ SiLU(z) (MODE_MUL).',['pe_A_vec<=y_reg; pe_B<=silu_o'],[{to:'S_M7_PE_WAIT2',cond:'luôn chuyển'}]);
+addSt(106,'S_M7_PE_WAIT2','MAMBA','M7_M8','[M7] Chờ PE_Array.',['Đợi pe_out'],[{to:'S_M7_WRITE',cond:'luôn chuyển'}]);
+addSt(107,'S_M7_WRITE','MAMBA','M7_M8','[M7] Ghi đè y_gated vào B_Y_SSM(8000).',['bank_sel<=0; m_we<=1'],[{to:'S_M7_NEXT',cond:'luôn chuyển'}]);
+addSt(108,'S_M7_NEXT','MAMBA','M7_M8','[M7] Lặp c_grp_m, t_cnt; xong chuyển M8.',['pe_a_is_vector<=0'],[{to:'S_M7_RY_READ',cond:'còn vòng lặp'},{to:'S_M8_MAC',cond:'xong M7'}]);
+addSt(109,'S_M8_MAC','MAMBA','M7_M8','[M8] MAC out_proj (d_inner → d_out).',['Đọc B_Y_SSM & W_OUTPROJ_BASE'],[{to:'S_M8_MAC',cond:'substep 0..2 hoặc mac_idx!=d_inner_last'},{to:'S_M8_WAIT',cond:'substep==2 & mac_idx==d_inner_last'}],{substeps:['0: Set địa chỉ','1: Chờ BRAM','2: Scalar MAC'], auditNote:'Báo cáo Bảng 4-1 & Hình 4-1 ghi nhầm mã state 109 là "ENC + FC (chỉ Block 4)". Thực tế 109 là S_M8_MAC (out_proj của Mamba), còn ENC là 128..131, FC là 140..146!'});
+addSt(110,'S_M8_WAIT','MAMBA','M7_M8','[M8] Chờ PE_Array.',['Đợi pe_out'],[{to:'S_M8_WRITE',cond:'luôn chuyển'}]);
+addSt(111,'S_M8_WRITE','MAMBA','M7_M8','[M8] Ghi mamba_out vào A_MAMBA_OUT(8000).',['bank_sel<=1; m_we<=1'],[{to:'S_M8_NEXT',cond:'luôn chuyển'}]);
+addSt(112,'S_M8_NEXT','MAMBA','M7_M8','[M8] Xong M8 → bật done_mamba=1, sang Phase 4 Final.',['done_mamba<=1; c_rd_addr<=C_INC_SCALE'],[{to:'S_M8_MAC',cond:'còn vòng lặp'},{to:'S_FIN_READ',cond:'xong M8 [done_mamba=1]'}]);
+
+// FINAL
+addSt(33,'S_FIN_READ','FINAL',null,'Đọc nhánh Inception tương ứng & C_INC_SCALE.',['bank_sel<=fin_branch_bank'],[{to:'S_FIN_WAIT',cond:'luôn chuyển'}]);
+addSt(34,'S_FIN_WAIT','FINAL',null,'Chờ BRAM 1 chu kỳ.',['Đợi m_rd_data, c_rd_data'],[{to:'S_FIN_MUL',cond:'luôn chuyển'}]);
+addSt(35,'S_FIN_MUL','FINAL',null,'Chốt incep_reg, giữ scale, đọc C_INC_SHIFT.',['incep_reg<=m_rd_data; c_rd_addr<=C_INC_SHIFT+c_grp'],[{to:'S_FIN_WAIT2',cond:'luôn chuyển'}]);
+addSt(36,'S_FIN_WAIT2','FINAL',null,'Phát đọc A_MAMBA_OUT từ ram_a.',['bank_sel<=0; m_rd_addr<=A_MAMBA_OUT+t_stride_out+c_grp'],[{to:'S_FIN_READ_M',cond:'luôn chuyển'}]);
+addSt(113,'S_FIN_READ_M','FINAL',null,'Chờ BRAM A_MAMBA_OUT (cycle 1).',['Đợi BRAM'],[{to:'S_FIN_WAIT_M',cond:'luôn chuyển'}]);
+addSt(114,'S_FIN_WAIT_M','FINAL',null,'Chờ BRAM A_MAMBA_OUT (cycle 2).',['Đợi m_rd_data'],[{to:'S_FIN_WRITE',cond:'luôn chuyển'}]);
+addSt(37,'S_FIN_WRITE','FINAL',null,'Tính tổ hợp sat_add16(bn_relu(inc), relu16(mamba)) và ghi FINAL_OUT.',['c_grp==0 → B_FINAL_OUT(0) ram_b','c_grp≥1 → A_FINAL_OUT(12000) ram_a'],[{to:'S_FIN_NEXT',cond:'luôn chuyển'}],{auditNote:'Báo cáo Mục 3.3.1 nói PE MODE_ADD dùng để cộng Residual Mamba+Inception. Thực tế S_FIN_WRITE cộng tổ hợp bằng hàm sat_add16(), không dùng PE_Array!'});
+addSt(38,'S_FIN_NEXT','FINAL',null,'Xong FIN rẽ 3 hướng: CASCADE / GAP / S_DONE.',['m_we<=0'],[{to:'S_FIN_READ',cond:'còn t_cnt/c_grp'},{to:'S_CASCADE_RA',cond:'cascade_mode==1'},{to:'S_GAP_READ',cond:'cascade==0 & head_mode==1'},{to:'S_DONE',cond:'cascade==0 & head==0 [done_all=1]'}]);
+
+// CASCADE
+addSt(125,'S_CASCADE_RA','CASCADE',null,'Đọc FINAL[c_grp][src_t_a].',['bank_sel<=(c_grp==0?1:0)'],[{to:'S_CASCADE_WA',cond:'luôn chuyển'}]);
+addSt(87,'S_CASCADE_WA','CASCADE',null,'Chờ BRAM lần đọc A.',['Đợi m_rd_data'],[{to:'S_CASCADE_RB',cond:'luôn chuyển'}]);
+addSt(126,'S_CASCADE_RB','CASCADE',null,'Chốt max_buf; nếu need_pool=1 đọc thêm src_t_b.',['max_buf<=m_rd_data'],[{to:'S_CASCADE_WB',cond:'luôn chuyển'}]);
+addSt(88,'S_CASCADE_WB','CASCADE',null,'Chờ BRAM lần đọc B.',['Đợi m_rd_data (pool)'],[{to:'S_CASCADE_WR',cond:'luôn chuyển'}]);
+addSt(127,'S_CASCADE_WR','CASCADE',null,'Ghi A_INPUT_BASE(0) với elem_max16 (pool) hoặc max_buf (copy).',['m_we<=1; bank_sel<=1'],[{to:'S_CASCADE_RA',cond:'còn vòng lặp'},{to:'S_DONE',cond:'xong [done_all=1]'}]);
+
+// GAP
+addSt(133,'S_GAP_READ','GAP',null,'Đọc FINAL_OUT[gap_c_grp][gap_t].',['bank_sel<=(gap_c_grp==0?1:0)'],[{to:'S_GAP_WAIT',cond:'luôn chuyển'}]);
+addSt(134,'S_GAP_WAIT','GAP',null,'Chờ BRAM.',['Đợi m_rd_data'],[{to:'S_GAP_LATCH',cond:'luôn chuyển'}]);
+addSt(135,'S_GAP_LATCH','GAP',null,'Cộng dồn 16 lane (sign-ext 24-bit) vào gap_sum.',['gap_sum[gap_c_grp][0..15]+=m_rd_data'],[{to:'S_GAP_NEXT',cond:'luôn chuyển'}]);
+addSt(136,'S_GAP_NEXT','GAP',null,'Lặp gap_t(0..249) và gap_c_grp(0..7).',['Xong → S_GAP_FINALIZE'],[{to:'S_GAP_READ',cond:'còn vòng lặp'},{to:'S_GAP_FINALIZE',cond:'xong tích lũy'}]);
+addSt(137,'S_GAP_FINALIZE','GAP',null,'Nhân INV_T_Q15(131), >> 15, sat16 → gap_q_reg.',['gap_q_reg[gap_c_grp]<=sat_mul_q15(gap_sum)'],[{to:'S_GAP_FIN_NEXT',cond:'luôn chuyển'}]);
+addSt(138,'S_GAP_FIN_NEXT','GAP',null,'Xong finalize bật done_gap=1, nạp C_FC_BIAS.',['done_gap<=1; c_rd_addr<=C_FC_BIAS'],[{to:'S_GAP_FINALIZE',cond:'còn gap_c_grp'},{to:'S_FC_LOAD_BIAS',cond:'xong [done_gap=1]'}]);
+addSt(139,'S_GAP_DONE','GAP',null,'UNUSED: Có trong case(state) nhưng không state nào nhảy tới.',['Reserved for GAP-only → S_IDLE'],[{to:'S_IDLE',cond:'unreachable'}],{unused:true, auditNote:'State dự phòng trong RTL, không có đường chuyển tới.'});
+
+// FC
+addSt(140,'S_FC_LOAD_BIAS','FC',null,'Chờ BRAM đọc C_FC_BIAS.',['Đợi c_rd_data'],[{to:'S_FC_BIAS_WAIT',cond:'luôn chuyển'}]);
+addSt(141,'S_FC_BIAS_WAIT','FC',null,'Chốt fc_bias_lane[0..4] và phát đọc W_FC_BASE.',['fc_bias_lane[0..4]<=c_rd_data[0..79]'],[{to:'S_FC_MAC',cond:'luôn chuyển'}]);
+addSt(142,'S_FC_MAC','FC',null,'MAC nối tiếp 1 lane/cycle bằng 1 DSP riêng vào fc_acc (40-bit).',['fc_acc <= fc_acc + w_rd_data[fc_lane] * fc_gap_word[fc_lane]'],[{to:'S_FC_MAC',cond:'substep 0..2, fc_lane 0..15, fc_grp_in 0..7'},{to:'S_FC_WAIT',cond:'fc_lane==15 & fc_grp_in==7'}],{substeps:['0: Đọc W_FC_BASE, chốt fc_gap_word','1: Chờ BRAM','2: Lặp fc_lane 0..15 tích lũy vào fc_acc (1 DSP)'], auditNote:'Báo cáo Mục 3.5.11 viết FC "sử dụng mảng PE". Thực tế RTL không dùng PE_Array mà dùng 1 DSP riêng nối tiếp từng lane để sửa lỗi timing WNS!'});
+addSt(143,'S_FC_WAIT','FC',null,'Chờ 1 chu kỳ ổn định fc_acc.',['Đợi fc_acc'],[{to:'S_FC_NEXT_CLASS',cond:'luôn chuyển'}]);
+addSt(144,'S_FC_NEXT_CLASS','FC',null,'Xuất logit0..4 = sat_add16(sat16(fc_acc>>>11), bias).',['NORM(0), MI(1), STTC(2), CD(3), HYP(4)'],[{to:'S_FC_MAC',cond:'fc_class!=4'},{to:'S_FC_FINALIZE',cond:'fc_class==4'}]);
+addSt(145,'S_FC_FINALIZE','FC',null,'Bật cờ done_fc = 1.',['done_fc<=1'],[{to:'S_FC_DONE',cond:'luôn chuyển'}]);
+addSt(146,'S_FC_DONE','FC',null,'Bật done_all = 1 và quay về S_IDLE.',['done_all<=1 → S_IDLE'],[{to:'S_IDLE',cond:'luôn chuyển'}]);
+
+// ============================================================================
+// 3. MEMORY MAP & CORRECTED TENSOR LIFETIME MATRIX (RTL-EXACT)
+// ============================================================================
+const MEM_BANKS = [
+  {
+    id: 'ram_a', name: 'Bank A — ram_a (URAM 20,480 × 256-bit)', peak: 'Peak 17,256 / 20,480 words',
+    regions: [
+      { id: 'A_0', name: 'A_INPUT_BASE | A_BOT_OUT | A_X_INNER', start: 0, end: 8000, color: '#3b82f6',
+        desc: 'Dùng chung 3 vòng đời tách biệt: INPUT (ENC→P1, CAS ghi), BOT_OUT (BR), X_INNER/u_silu/delta (M1a..M6a).',
+        writers: ['ENCODER','INCEPTION','MAMBA','CASCADE'], readers: ['P1','INCEPTION','MAMBA'] },
+      { id: 'A_8000', name: 'A_Z_GATE (nửa đầu) | A_MAMBA_OUT', start: 8000, end: 12000, color: '#8b5cf6',
+        desc: 'Z_GATE sống M1b..M7; sau M7 chết nên M8 ghi A_MAMBA_OUT vào [8000..12000).',
+        writers: ['MAMBA'], readers: ['MAMBA','FINAL'] },
+      { id: 'A_12000', name: 'A_Z_GATE (nửa sau) | A_FINAL_OUT (c_grp≥1)', start: 12000, end: 16000, color: '#f59e0b',
+        desc: 'FINAL ghi c_grp≥1 vào [12000..16000) tách biệt với A_MAMBA_OUT; CASCADE & GAP đọc lại.',
+        writers: ['MAMBA','FINAL'], readers: ['MAMBA','CASCADE','GAP'] },
+      { id: 'A_16000', name: 'A_CH1_OUT (Inception B1)', start: 16000, end: 17000, color: '#10b981',
+        desc: 'Slot riêng cho ngõ ra nhánh Inception B1.', writers: ['INCEPTION'], readers: ['FINAL'] },
+      { id: 'A_17000', name: 'A_H_STATE (SSM Hidden State)', start: 17000, end: 17256, color: '#a855f7',
+        desc: 'Trạng thái ẩn h (CH_M × 16 words), sống trong M6a/M6b.', writers: ['MAMBA'], readers: ['MAMBA'] }
+    ]
+  },
+  {
+    id: 'ram_b', name: 'Bank B — ram_b (URAM 20,480 × 256-bit)', peak: 'Peak 19,000 + B_ENC_IN [19000..20000)',
+    regions: [
+      { id: 'B_0', name: 'B_P1_OUT | B_X_CONV | B_FINAL_OUT (c_grp=0)', start: 0, end: 8000, color: '#0ea5e9',
+        desc: 'Dùng chung tuần tự: P1_OUT (P1..M1b) → X_CONV/X_PROJ (M2..M6b) → FINAL_OUT c_grp=0.',
+        writers: ['P1','MAMBA','FINAL'], readers: ['INCEPTION','MAMBA','CASCADE','GAP'] },
+      { id: 'B_8000', name: 'B_U_SAFE | B_Y_SSM', start: 8000, end: 16000, color: '#8b5cf6',
+        desc: 'B_U_SAFE lưu u_silu (M3CP..M6b); B_Y_SSM lưu y_ssm & y_gated (M6b..M8).',
+        writers: ['MAMBA'], readers: ['MAMBA'] },
+      { id: 'B_16000', name: 'B_CH2_OUT / B_CH3_OUT / B_CH4_OUT', start: 16000, end: 19000, color: '#10b981',
+        desc: '3 slot riêng (16000, 17000, 18000) cho nhánh Inception k=9, k=19, k=39.', writers: ['INCEPTION'], readers: ['FINAL'] },
+      { id: 'B_19000', name: 'B_ENC_IN_BASE (Raw 12-lead ECG)', start: 19000, end: 20000, color: '#0ea5e9',
+        desc: 'Đuôi trống ram_b chứa 1000 bước sóng ECG 12 đạo trình cho D2 Encoder.', writers: [], readers: ['ENCODER'] }
+    ]
+  },
+  {
+    id: 'ram_w', name: 'Weight RAM — ram_weight (BRAM 16,384 × 256-bit)', peak: 'Dynamic per-block + D2 tail [14000..14104)',
+    regions: [
+      { id: 'W_0', name: 'W_P1 + W_BOT..B4 + W_M_X..W_OUTPROJ', start: 0, end: 14000, color: '#10b981',
+        desc: 'Trọng số từng khối ITM nạp lại bởi DMA trước mỗi block.', writers: [], readers: ['P1','INCEPTION','MAMBA'] },
+      { id: 'W_14000', name: 'W_ENC_BASE (14000..14063) & W_FC_BASE (14064..14103)', start: 14000, end: 14104, color: '#f43f5e',
+        desc: '64 words trọng số D2 Encoder và 40 words trọng số D2 FC (5×8).', writers: [], readers: ['ENCODER','FC'] }
+    ]
+  },
+  {
+    id: 'ram_c', name: 'Const RAM — ram_const (128 × 256-bit)', peak: '69 / 128 words · ⚠ RTL dùng RAM_STYLE("block")',
+    regions: [
+      { id: 'C_0', name: 'C_P1_BIAS(0) · C_INC_SCALE(8) · C_INC_SHIFT(16)', start: 0, end: 24, color: '#f59e0b',
+        desc: 'Bias P1 và hệ số BN scale/shift cho FINAL.', writers: [], readers: ['P1','FINAL'] },
+      { id: 'C_24', name: 'C_M_DW_BIAS(24) · C_M_DT_BIAS(40) · C_NORM_W(56)', start: 24, end: 64, color: '#8b5cf6',
+        desc: 'Bias M2, M5 và trọng số gamma RMSNorm.', writers: [], readers: ['MAMBA'] },
+      { id: 'C_64', name: 'C_ENC_BIAS(64..67) & C_FC_BIAS(68)', start: 64, end: 69, color: '#0ea5e9',
+        desc: 'Bias cho D2 Encoder và 5 lớp FC. Lưu ý: Const_Storage.v khai báo RAM_STYLE("block") dù comment/báo cáo nói Distributed LUTRAM.', writers: [], readers: ['ENCODER','FC'] }
+    ]
+  }
+];
+
+const LIFETIME_COLS = ['ENC','P1','BR','M1A','M1B','M2','M3','M3CP','M4','M5','M6A','M6B','M7','M8','FIN','CAS','GAP','FC'];
+const LIFETIME_ROWS = [
+  { label: '[A] 0–7999 INPUT_BASE',   cells: { ENC:'W', P1:'R', CAS:'W' } },
+  { label: '[A] 0–7999 BOT_OUT',      cells: { BR:'W·R' } },
+  { label: '[A] 0–7999 X_INNER',      cells: { M1A:'W', M2:'R', M3:'W', M3CP:'R', M4:'R', M5:'W', M6A:'R' } },
+  { label: '[A] 8000–15999 Z_GATE',   cells: { M1B:'W', M7:'R' } },
+  { label: '[A] 8000–11999 MAMBA_OUT',cells: { M8:'W', FIN:'R' } },
+  { label: '[A] 12000–15999 FIN_OUT', cells: { FIN:'W', CAS:'R', GAP:'R' } },
+  { label: '[A] 16000–16999 CH1_OUT', cells: { BR:'W', FIN:'R' } },
+  { label: '[A] 17000–17255 H_STATE', cells: { M6A:'W·R', M6B:'R' } },
+  { label: '[B] 0–7999 P1_OUT',       cells: { P1:'W', BR:'R', M1A:'R', M1B:'R' } },
+  { label: '[B] 0–7999 X_CONV/PROJ',  cells: { M2:'W', M3:'R', M4:'W', M5:'R', M6A:'R', M6B:'R' } },
+  { label: '[B] 0–7999 FIN_OUT (g0)', cells: { FIN:'W', CAS:'R', GAP:'R' } },
+  { label: '[B] 8000–15999 U_SAFE',   cells: { M3CP:'W', M6A:'R', M6B:'R' } },
+  { label: '[B] 8000–15999 Y_SSM',    cells: { M6B:'W', M7:'W·R', M8:'R' } },
+  { label: '[B] 16000–18999 CH2..4',  cells: { BR:'W', FIN:'R' } },
+  { label: '[B] 19000–19999 ENC_IN',  cells: { ENC:'R' } },
+  { label: '[Reg] gap_q_reg[0..7]',   cells: { GAP:'W', FC:'R' } }
+];
+
+// ============================================================================
+// 4. CROSS-CHECK AUDIT FINDINGS (RTL vs DoAn2.docx & DA2.pptx)
+// ============================================================================
+const AUDIT_ITEMS = [
+  { id: 1, sev: 'crit', title: 'Nhầm 4 mã State FSM ở Bảng 4-1 & Hình 4-1', source: 'DoAn2.docx (Bảng 4-1, Hình 4-1)',
+    report: 's=13 → M2 DW Conv; s=51 → M4+M5 (var); s=74 → FIN/CASCADE; s=109 → ENC+FC (chỉ Block 4).',
+    rtl: 's=13 là S_M1B_MAC; s=51 là S_M6A_DA_CAP; s=74 là S_M6B_RC_READ; s=109 là S_M8_MAC. (ENC=128..131, FC=140..146).',
+    jumpType: 'state', jumpId: 'S_M8_MAC', jumpLabel: 'Mở S_M8_MAC [109]' },
+  { id: 2, sev: 'crit', title: 'Sai công thức tính dB trong pha M6a', source: 'DoAn2.docx (Mục 3.5.7)',
+    report: 'Ghi "(2) tính dB = B_scalar × u_inner".',
+    rtl: 'S_M6A_DB_LATCH [54] nhân pe_A_vec (đang giữ delta từ pha DA) với B_scalar → dB = delta × B_scalar; sau đó T2 mới nhân dB × u.',
+    jumpType: 'state', jumpId: 'S_M6A_DB_LATCH', jumpLabel: 'Mở S_M6A_DB_LATCH [54]' },
+  { id: 3, sev: 'crit', title: 'Bảng so sánh (Mục 4.5 & Slide 22–23) lấy nhầm số liệu Mamba-only cho ITMN', source: 'DoAn2.docx (4.5) & DA2.pptx',
+    report: 'Cột ITMN Accelerator ghi LUT=7,513, DSP=60, IT=558.18 ms — mâu thuẫn với Bảng 4-2 (ITMN có LUT=13,375, DSP=77, T_inf=581 ms).',
+    rtl: '7,513 LUT là của Mamba standalone (Bảng 4-2), còn bản đầy đủ ITM_Top_v3 là 13,375 LUT, 10,147 FF, 77 DSP, 118 BRAM, 40 URAM.',
+    jumpType: 'phase', jumpId: 'MAMBA', jumpLabel: 'Xem Phase Mamba' },
+  { id: 4, sev: 'crit', title: 'Mâu thuẫn chỉ số AUC PTB-XL giữa Báo cáo và Slide', source: 'DoAn2.docx (Tóm tắt) vs DA2.pptx (Slide 19)',
+    report: 'Báo cáo Tóm tắt ghi AUC = 0.8635; trong khi Slide 19 (log mô phỏng thực tế) ghi float = 0.9354, hw_inthead = 0.9328 (gap -0.0026).',
+    rtl: 'Cần đồng bộ con số AUC 0.9328 (theo kết quả testbench thực tế trên Slide 19) vào phần Tóm tắt báo cáo.',
+    jumpType: 'phase', jumpId: 'FC', jumpLabel: 'Xem Phase FC' },
+  { id: 5, sev: 'tech', title: 'FC không dùng PE_Array như báo cáo mô tả', source: 'DoAn2.docx (Mục 3.5.11)',
+    report: 'Viết FC "sử dụng mảng PE" để nhân tích lũy 5 lớp.',
+    rtl: 'S_FC_MAC [142] dùng 1 DSP riêng tích lũy nối tiếp từng lane (fc_lane=0..15) vào fc_acc 40-bit để sửa lỗi timing WNS (-9.66 ns → +0.754 ns).',
+    jumpType: 'state', jumpId: 'S_FC_MAC', jumpLabel: 'Mở S_FC_MAC [142]' },
+  { id: 6, sev: 'tech', title: 'Phase 4 Final không dùng PE_Array MODE_ADD', source: 'DoAn2.docx (Mục 3.3.1)',
+    report: 'Mô tả PE chế độ ADD (2) dùng để cộng Residual Mamba và Inception.',
+    rtl: 'S_FIN_WRITE [37] tính tổ hợp trực tiếp 16 lane bằng sat_add16(bn_relu(inc), relu16(mamba)), không gọi PE_Array.',
+    jumpType: 'state', jumpId: 'S_FIN_WRITE', jumpLabel: 'Mở S_FIN_WRITE [37]' },
+  { id: 7, sev: 'tech', title: 'ram_const đặt RAM_STYLE("block") thay vì Distributed LUTRAM', source: 'Const_Storage.v vs DoAn2.docx (3.2.1)',
+    report: 'Báo cáo và comment trong Const_Storage.v đều ghi ram_const triển khai bằng Distributed LUTRAM.',
+    rtl: 'Dòng khởi tạo thực tế trong Const_Storage.v ghi: BRAM_256b #(.ADDR_WIDTH(7), .RAM_STYLE("block")) ram_const.',
+    jumpType: 'mem', jumpId: 'C_64', jumpLabel: 'Mở ram_const' },
+  { id: 8, sev: 'tech', title: 'Bảng 3-2 Vòng đời Tensor thiếu & nhầm một số ô đọc/ghi', source: 'DoAn2.docx (Bảng 3-2)',
+    report: 'M3CP ghi nhầm đọc B_X_CONV (thực tế đọc A_X_INNER); thiếu M6A/M6B đọc B_X_CONV (lấy B, C); thiếu M7 ghi đè & M8 đọc B_Y_SSM; thiếu cột ENC/GAP/FC.',
+    rtl: 'Tab 3 của web này đã cập nhật lại toàn bộ Ma trận Vòng đời Tensor chính xác 100% theo RTL.',
+    jumpType: 'mem', jumpId: 'B_0', jumpLabel: 'Xem Tab Bộ nhớ' },
+  { id: 9, sev: 'tech', title: 'Độ phân giải bảng LUT là 16 mức/đơn vị, không phải 64', source: 'DoAn2.docx (Mục 3.4.1)',
+    report: 'Viết miền [-8, +8) chia 256 mức "tương ứng độ phân giải 64 giá trị trên mỗi đơn vị float".',
+    rtl: '256 mức / 16 đơn vị = 16 mức trên mỗi đơn vị float (bước nhảy 0.0625; LUT_SHIFT = FRAC_BITS - 4 = 7).',
+    jumpType: 'state', jumpId: 'S_M3_WRITE', jumpLabel: 'Mở S_M3_WRITE [23]' },
+  { id: 10, sev: 'tech', title: 'Mâu thuẫn nơi chạy Encoder / GAP / FC trong báo cáo', source: 'DoAn2.docx (3.1.2, 4.4 vs 3.5.11)',
+    report: 'Mục 3.1.2 & 4.4 ghi Host chạy Encoder/GAP/FC; nhưng Mục 3.5.11 & 4.2.1 ghi FSM chạy toàn bộ trên phần cứng.',
+    rtl: 'ITM_Top_v3 đã tích hợp đầy đủ ENC (128..131), GAP (133..138) và FC (140..146) ngay trên phần cứng FPGA.',
+    jumpType: 'phase', jumpId: 'ENCODER', jumpLabel: 'Mở Phase Encoder' },
+  { id: 11, sev: 'pres', title: 'Slide 9 ghi nhầm tiêu đề "Tập dữ liệu MIT-BIH"', source: 'DA2.pptx (Slide 9)',
+    report: 'Tiêu đề ghi "2.2) Tập dữ liệu MIT – BIH" nhưng nội dung bên dưới lại mô tả PTB-XL (21.837 bản ghi 12 đạo trình).',
+    rtl: 'Cần sửa tiêu đề Slide 9 thành "2.2) Tập dữ liệu PTB-XL" để khớp với nội dung và báo cáo.',
+    jumpType: 'phase', jumpId: 'IDLE', jumpLabel: 'Về Tổng quan' },
+  { id: 12, sev: 'pres', title: '2 State khai báo dư trong RTL (S_ENC_DONE, S_GAP_DONE) & lỗi gõ Mục 3.5.4/3.5.6', source: 'ITM_CONTROLLER_v3.v & DoAn2.docx',
+    report: 'Mục 3.5.4 viết "1/9/19" (thiếu kernel 39); Mục 3.5.6 mất số "4" ở "kernel size là ,". RTL dư S_ENC_DONE [132] & S_GAP_DONE [139].',
+    rtl: 'Không ảnh hưởng chức năng (byte-exact PASS) nhưng nên ghi chú khi bảo vệ đồ án.',
+    jumpType: 'state', jumpId: 'S_ENC_DONE', jumpLabel: 'Mở S_ENC_DONE [132]' }
+];
+
+const HW_BLOCKS = [
+  { name: 'PE_Array (16× Unified_PE)', spec: '40-bit acc, Broadcast & Vector, MAC/MUL/ADD', phases: ['ENCODER','P1','INCEPTION','MAMBA'] },
+  { name: 'Memory_System', spec: 'ram_a (20K URAM), ram_b (20K URAM), ram_w (16K BRAM)', phases: ['ENCODER','P1','INCEPTION','MAMBA','FINAL','CASCADE','GAP','FC'] },
+  { name: 'Const_Storage', spec: 'ram_const (128×256b), 48 LUT lanes (SiLU/SP/Exp), RSqrt_ROM 8K×16', phases: ['ENCODER','P1','MAMBA','FINAL','FC'] },
+  { name: 'RMSNorm_Mul', spec: '2-stage pipelined multiplier (x·γ·S) đạt 108.2 MHz', phases: ['MAMBA'] },
+  { name: '1-DSP Serialized FC', spec: 'fc_acc 40-bit, 1 lane/cycle (tiết kiệm 15 DSP)', phases: ['FC'] },
+  { name: 'Combinational Fusion & Pool', spec: 'sat_add16, bn_relu, relu16, elem_max16, sat_mul_q15', phases: ['INCEPTION','FINAL','CASCADE','GAP'] }
+];
+
+// ============================================================================
+// 5. APP STATE & HELPERS
+// ============================================================================
+const app = {
+  view: 'diagram',
+  drillStack: [],
+  selected: { type: 'phase', id: 'MAMBA' },
+  blockId: 0,
+  sim: { enc_mode: 1, cascade_mode: 1, need_pool: 0, head_mode: 0 },
+  memFilter: null,
+  auditFilter: 'all',
+  transform: { x: 40, y: 40, k: 1 },
+  mindmapExp: new Set(['ROOT', 'MAMBA'])
+};
+
+function getCurBlock() { return BLOCK_PRESETS[app.blockId]; }
+
+function getActiveMacroPhases() {
+  const { enc_mode, cascade_mode, head_mode } = app.sim;
+  const s = new Set(['IDLE','P1','INCEPTION','MAMBA','FINAL']);
+  if (enc_mode) s.add('ENCODER');
+  if (cascade_mode) { s.add('CASCADE'); s.add('DONE'); }
+  else if (head_mode) { s.add('GAP'); s.add('FC'); }
+  else s.add('DONE');
+  return s;
+}
+
+function isMacroEdgeActive(a, b) {
+  const { enc_mode, cascade_mode, head_mode } = app.sim;
+  if (a==='IDLE' && b==='ENCODER') return !!enc_mode;
+  if (a==='IDLE' && b==='P1') return !enc_mode;
+  if (a==='ENCODER' && b==='P1') return !!enc_mode;
+  if ((a==='P1'&&b==='INCEPTION')||(a==='INCEPTION'&&b==='MAMBA')||(a==='MAMBA'&&b==='FINAL')) return true;
+  if (a==='FINAL' && b==='CASCADE') return !!cascade_mode;
+  if (a==='FINAL' && b==='GAP') return !cascade_mode && !!head_mode;
+  if (a==='FINAL' && b==='DONE') return !cascade_mode && !head_mode;
+  if (a==='CASCADE' && b==='DONE') return !!cascade_mode;
+  if (a==='GAP' && b==='FC') return !cascade_mode && !!head_mode;
+  return false;
+}
+
+// ============================================================================
+// 6. SVG ENGINE (PAN, ZOOM, DRAW)
+// ============================================================================
+const svgEl = document.getElementById('main-svg');
+const vpEl = document.getElementById('svg-viewport');
+
+function applyTransform() {
+  const { x, y, k } = app.transform;
+  vpEl.setAttribute('transform', `translate(${x},${y}) scale(${k})`);
+  document.getElementById('zoom-label').textContent = Math.round(k * 100) + '%';
+}
+function zoomBy(f, cx, cy) {
+  const r = svgEl.getBoundingClientRect();
+  const x0 = cx ?? r.width / 2, y0 = cy ?? r.height / 2;
+  const nk = Math.max(0.22, Math.min(2.5, app.transform.k * f));
+  const ratio = nk / app.transform.k;
+  app.transform.x = x0 - (x0 - app.transform.x) * ratio;
+  app.transform.y = y0 - (y0 - app.transform.y) * ratio;
+  app.transform.k = nk;
+  applyTransform();
+}
+function fitToScreen() {
+  if (app.view !== 'diagram' && app.view !== 'mindmap') return;
+  const bb = vpEl.getBBox();
+  if (!bb.width || !bb.height) return;
+  const r = svgEl.getBoundingClientRect();
+  const pad = 42;
+  const k = Math.min(1.2, Math.min((r.width - pad * 2) / bb.width, (r.height - pad * 2) / bb.height));
+  app.transform = { x: (r.width - bb.width * k) / 2 - bb.x * k, y: (r.height - bb.height * k) / 2 - bb.y * k, k };
+  applyTransform();
+}
+
+let panning = false, pStart = { x: 0, y: 0 };
+svgEl.addEventListener('mousedown', e => {
+  if (e.target.closest('.svg-node')) return;
+  panning = true;
+  pStart = { x: e.clientX - app.transform.x, y: e.clientY - app.transform.y };
+});
+window.addEventListener('mousemove', e => {
+  if (!panning) return;
+  app.transform.x = e.clientX - pStart.x;
+  app.transform.y = e.clientY - pStart.y;
+  applyTransform();
+});
+window.addEventListener('mouseup', () => panning = false);
+svgEl.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = svgEl.getBoundingClientRect();
+  zoomBy(e.deltaY < 0 ? 1.1 : 0.9, e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+function mkSvg(tag, attrs = {}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function drawEdge(parent, x1, y1, x2, y2, opts = {}) {
+  const { label = '', active = false, dimmed = false, color = '#475569', curve = 0, marker = 'arr-def', dashed = false } = opts;
+  const g = mkSvg('g', { class: dimmed ? 'dimmed' : '' });
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  let d;
+  if (curve) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    d = `M ${x1} ${y1} Q ${mx - dy/len*curve} ${my + dx/len*curve} ${x2} ${y2}`;
+  } else {
+    d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+  }
+  g.appendChild(mkSvg('path', {
+    d, fill: 'none', stroke: active ? '#38bdf8' : color, 'stroke-width': active ? '2.5' : '1.5',
+    'marker-end': `url(#${active ? 'arr-act' : marker})`,
+    class: active ? 'edge-active-flow' : '', 'stroke-dasharray': dashed && !active ? '5 4' : ''
+  }));
+  if (label) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const lx = curve ? mx - dy/len*curve*0.52 : mx;
+    const ly = curve ? my + dx/len*curve*0.52 : my - 8;
+    const w = label.length * 6.2 + 12;
+    g.appendChild(mkSvg('rect', { x: lx - w/2, y: ly - 9, width: w, height: 16, rx: 4, fill: '#0b1120', stroke: active ? '#0284c7' : '#334155', 'stroke-width': '1' }));
+    const t = mkSvg('text', { x: lx, y: ly + 2.5, 'text-anchor': 'middle', fill: active ? '#7dd3fc' : '#94a3b8', 'font-size': '10', 'font-family': 'var(--font-mono)' });
+    t.textContent = label;
+    g.appendChild(t);
+  }
+  parent.appendChild(g);
+}
+
+// ---------------- DIAGRAM: MACRO ----------------
+function renderMacroDiagram() {
+  vpEl.innerHTML = '';
+  const act = getActiveMacroPhases();
+  const nodes = [
+    { id: 'IDLE',      x: 30,   y: 215, w: 140, h: 74, sub: '1 state [0]' },
+    { id: 'ENCODER',   x: 240,  y: 80,  w: 190, h: 82, sub: '4+1 states · 12→64' },
+    { id: 'P1',        x: 240,  y: 215, w: 190, h: 82, sub: '4 states · Conv1x1+BN' },
+    { id: 'INCEPTION', x: 500,  y: 215, w: 205, h: 82, sub: '4 states · 5 nhánh' },
+    { id: 'MAMBA',     x: 775,  y: 205, w: 230, h: 102, sub: '94 states · 9 cụm con' },
+    { id: 'FINAL',     x: 1075, y: 215, w: 200, h: 82, sub: '8 states · Fusion' },
+    { id: 'CASCADE',   x: 1350, y: 80,  w: 200, h: 82, sub: '5 states · Copy/Pool' },
+    { id: 'GAP',       x: 1350, y: 215, w: 190, h: 82, sub: '6+1 states · Mean' },
+    { id: 'FC',        x: 1610, y: 215, w: 185, h: 82, sub: '7 states · 128→5' },
+    { id: 'DONE',      x: 1610, y: 355, w: 150, h: 68, sub: '1 state [63]' }
+  ];
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const edges = [
+    { a:'IDLE', b:'ENCODER', l:'enc_mode=1' }, { a:'IDLE', b:'P1', l:'enc_mode=0' },
+    { a:'ENCODER', b:'P1', l:'done_encoder' }, { a:'P1', b:'INCEPTION', l:'done_phase1' },
+    { a:'INCEPTION', b:'MAMBA', l:'done_inception' }, { a:'MAMBA', b:'FINAL', l:'done_mamba' },
+    { a:'FINAL', b:'CASCADE', l:'cascade=1' }, { a:'FINAL', b:'GAP', l:'cas=0 & head=1' },
+    { a:'FINAL', b:'DONE', l:'cas=0 & head=0', c: 45 }, { a:'CASCADE', b:'DONE', l:'done_all', c: -40 },
+    { a:'GAP', b:'FC', l:'done_gap' }
+  ];
+
+  const eg = mkSvg('g');
+  edges.forEach(e => {
+    const A = byId[e.a], B = byId[e.b], on = isMacroEdgeActive(e.a, e.b);
+    let x1 = A.x + A.w, y1 = A.y + A.h / 2, x2 = B.x, y2 = B.y + B.h / 2;
+    if (e.a==='ENCODER' && e.b==='P1') { x1 = A.x + A.w/2; y1 = A.y + A.h; x2 = B.x + B.w/2; y2 = B.y; }
+    drawEdge(eg, x1, y1, x2, y2, { label: e.l, active: on, dimmed: !on, curve: e.c || 0 });
+  });
+  eg.appendChild(mkSvg('path', { d: 'M 1685 423 L 1685 468 L 100 468 L 100 289', fill: 'none', stroke: '#475569', 'stroke-width': '1.4', 'stroke-dasharray': '6 5', 'marker-end': 'url(#arr-def)' }));
+  eg.appendChild(mkSvg('path', { d: 'M 1702 297 L 1702 468', fill: 'none', stroke: (!app.sim.cascade_mode && app.sim.head_mode) ? '#38bdf8' : '#475569', 'stroke-width': '1.4', 'stroke-dasharray': '6 5' }));
+  vpEl.appendChild(eg);
+
+  nodes.forEach(n => {
+    const ph = PHASES[n.id], col = COLORS[ph.colorKey], on = act.has(n.id);
+    const sel = app.selected.type === 'phase' && app.selected.id === n.id;
+    const g = mkSvg('g', { class: `svg-node ${!on ? 'dimmed' : ''}` });
+    g.appendChild(mkSvg('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: 12, fill: col.bg, stroke: sel ? '#fff' : col.hex, 'stroke-width': sel ? '2.8' : (on ? '2' : '1.3') }));
+    g.appendChild(mkSvg('rect', { x: n.x + 12, y: n.y, width: n.w - 24, height: 3, rx: 1.5, fill: col.hex }));
+    const t1 = mkSvg('text', { x: n.x + n.w/2, y: n.y + 30, 'text-anchor': 'middle', fill: '#f8fafc', 'font-size': '13', 'font-weight': '700', 'font-family': 'var(--font-mono)' });
+    t1.textContent = ph.name; g.appendChild(t1);
+    const t2 = mkSvg('text', { x: n.x + n.w/2, y: n.y + 50, 'text-anchor': 'middle', fill: col.text, 'font-size': '11' });
+    t2.textContent = n.sub; g.appendChild(t2);
+    if (ph.drillable) {
+      const t3 = mkSvg('text', { x: n.x + n.w/2, y: n.y + n.h - 10, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': '9.5' });
+      t3.textContent = 'Double-click để đi sâu →'; g.appendChild(t3);
+    }
+    g.addEventListener('click', ev => { ev.stopPropagation(); selectItem('phase', n.id); });
+    g.addEventListener('dblclick', ev => { ev.stopPropagation(); if (ph.drillable) drillDown(n.id); });
+    vpEl.appendChild(g);
+  });
+}
+
+// ---------------- DIAGRAM: MAMBA SUB-BLOCKS ----------------
+function renderMambaSubblocks() {
+  vpEl.innerHTML = '';
+  const ids = PHASES.MAMBA.subblocks;
+  const cols = 3, w = 265, h = 94, gx = 75, gy = 60;
+  const nodes = ids.map((id, i) => {
+    const r = Math.floor(i / cols), c = r % 2 === 0 ? i % cols : cols - 1 - (i % cols);
+    return { id, x: 45 + c * (w + gx), y: 45 + r * (h + gy), w, h };
+  });
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const eg = mkSvg('g');
+  for (let i = 0; i < ids.length - 1; i++) {
+    const A = byId[ids[i]], B = byId[ids[i+1]];
+    let x1, y1, x2, y2;
+    if (A.y === B.y) { x1 = B.x > A.x ? A.x + A.w : A.x; y1 = A.y + A.h/2; x2 = B.x > A.x ? B.x : B.x + B.w; y2 = B.y + B.h/2; }
+    else { x1 = A.x + A.w/2; y1 = A.y + A.h; x2 = B.x + B.w/2; y2 = B.y; }
+    drawEdge(eg, x1, y1, x2, y2, { active: true });
+  }
+  vpEl.appendChild(eg);
+
+  nodes.forEach(n => {
+    const sb = MAMBA_SUBBLOCKS[n.id], col = COLORS.MAMBA;
+    const sel = app.selected.type === 'subblock' && app.selected.id === n.id;
+    const g = mkSvg('g', { class: 'svg-node' });
+    g.appendChild(mkSvg('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: 12, fill: col.bg, stroke: sel ? '#fff' : col.hex, 'stroke-width': sel ? '2.8' : '1.8' }));
+    const t1 = mkSvg('text', { x: n.x + 14, y: n.y + 28, fill: '#f8fafc', 'font-size': '12.5', 'font-weight': '700', 'font-family': 'var(--font-mono)' });
+    t1.textContent = sb.name; g.appendChild(t1);
+    const t2 = mkSvg('text', { x: n.x + n.w - 14, y: n.y + 28, 'text-anchor': 'end', fill: '#c4b5fd', 'font-size': '11', 'font-family': 'var(--font-mono)' });
+    t2.textContent = `${sb.stateCount} states`; g.appendChild(t2);
+    const t3 = mkSvg('text', { x: n.x + 14, y: n.y + 52, fill: '#cbd5e1', 'font-size': '11' });
+    t3.textContent = sb.title.length > 38 ? sb.title.slice(0, 37) + '…' : sb.title; g.appendChild(t3);
+    const t4 = mkSvg('text', { x: n.x + 14, y: n.y + 75, fill: '#94a3b8', 'font-size': '10' });
+    t4.textContent = 'Double-click xem từng state Verilog →'; g.appendChild(t4);
+    g.addEventListener('click', ev => { ev.stopPropagation(); selectItem('subblock', n.id); });
+    g.addEventListener('dblclick', ev => { ev.stopPropagation(); drillDown(n.id); });
+    vpEl.appendChild(g);
+  });
+}
+
+// ---------------- DIAGRAM: STATE-LEVEL ----------------
+function renderStateLevel(names, colorKey) {
+  vpEl.innerHTML = '';
+  const col = COLORS[colorKey] || COLORS.MAMBA;
+  const cols = names.length > 12 ? 5 : 4, w = 215, h = 68, gx = 52, gy = 54;
+  const nodes = names.map((nm, i) => {
+    const r = Math.floor(i / cols), c = r % 2 === 0 ? i % cols : cols - 1 - (i % cols);
+    return { name: nm, x: 45 + c * (w + gx), y: 45 + r * (h + gy), w, h };
+  });
+  const byName = Object.fromEntries(nodes.map(n => [n.name, n]));
+  const eg = mkSvg('g');
+
+  nodes.forEach((n, idx) => {
+    const st = STATES[n.name];
+    if (!st) return;
+    st.transitions.forEach(tr => {
+      const tgt = byName[tr.to];
+      if (!tgt) return;
+      if (tr.to === n.name) {
+        eg.appendChild(mkSvg('path', { d: `M ${n.x+n.w-30} ${n.y} C ${n.x+n.w-30} ${n.y-24}, ${n.x+n.w+8} ${n.y-24}, ${n.x+n.w} ${n.y+12}`, fill: 'none', stroke: '#a855f7', 'stroke-width': '1.5', 'marker-end': 'url(#arr-loop)' }));
+      } else {
+        const back = names.indexOf(tr.to) < idx;
+        let x1, y1, x2, y2;
+        if (n.y === tgt.y) { x1 = tgt.x > n.x ? n.x + n.w : n.x; y1 = n.y + n.h/2; x2 = tgt.x > n.x ? tgt.x : tgt.x + tgt.w; y2 = tgt.y + tgt.h/2; }
+        else { x1 = n.x + n.w/2; y1 = tgt.y > n.y ? n.y + n.h : n.y; x2 = tgt.x + tgt.w/2; y2 = tgt.y > n.y ? tgt.y : tgt.y + tgt.h; }
+        drawEdge(eg, x1, y1, x2, y2, { color: back ? '#a855f7' : '#38bdf8', marker: back ? 'arr-loop' : 'arr-act', dashed: back, curve: back ? 32 : 0 });
+      }
+    });
+  });
+  vpEl.appendChild(eg);
+
+  nodes.forEach(n => {
+    const st = STATES[n.name], sel = app.selected.type === 'state' && app.selected.id === n.name;
+    const warn = !!st.unused || !!st.auditNote;
+    const g = mkSvg('g', { class: 'svg-node' });
+    g.appendChild(mkSvg('rect', {
+      x: n.x, y: n.y, width: n.w, height: n.h, rx: 10,
+      fill: st.unused ? COLORS.WARN.bg : col.bg,
+      stroke: sel ? '#fff' : (st.unused ? COLORS.WARN.hex : col.hex),
+      'stroke-width': sel ? '2.6' : '1.6', 'stroke-dasharray': st.unused ? '5 4' : ''
+    }));
+    const idT = mkSvg('text', { x: n.x + n.w - 10, y: n.y + 20, 'text-anchor': 'end', fill: warn ? '#fde047' : '#94a3b8', 'font-size': '10', 'font-family': 'var(--font-mono)' });
+    idT.textContent = `${warn ? '⚠ ' : ''}[${st.id}]`; g.appendChild(idT);
+    const nmT = mkSvg('text', { x: n.x + 12, y: n.y + 26, fill: '#f8fafc', 'font-size': '11.5', 'font-weight': '700', 'font-family': 'var(--font-mono)' });
+    nmT.textContent = st.name; g.appendChild(nmT);
+    const dT = mkSvg('text', { x: n.x + 12, y: n.y + 47, fill: st.unused ? '#fde047' : '#cbd5e1', 'font-size': '10' });
+    dT.textContent = st.unused ? 'UNUSED / UNREACHABLE' : (st.desc.length > 31 ? st.desc.slice(0, 30) + '…' : st.desc); g.appendChild(dT);
+    g.addEventListener('click', ev => { ev.stopPropagation(); selectItem('state', n.name); });
+    vpEl.appendChild(g);
+  });
+}
+
+// ---------------- MIND-MAP ----------------
+function renderMindmap() {
+  vpEl.innerHTML = '';
+  const root = {
+    id: 'ROOT', label: 'ITM_Top_v3 (136 states)', type: 'root', colorKey: 'ENCODER',
+    children: Object.values(PHASES).map(ph => ph.hasSubblocks ? {
+      id: ph.id, label: `${ph.name} (${ph.stateCount})`, type: 'phase', refId: ph.id, colorKey: ph.colorKey,
+      children: ph.subblocks.map(sbId => {
+        const sb = MAMBA_SUBBLOCKS[sbId];
+        return {
+          id: 'SB_' + sbId, label: `${sb.name} (${sb.stateCount})`, type: 'subblock', refId: sbId, colorKey: 'MAMBA',
+          children: sb.states.map(sn => ({ id: 'ST_' + sn, label: `${sn} [${STATES[sn].id}]`, type: 'state', refId: sn, colorKey: (STATES[sn].unused || STATES[sn].auditNote) ? 'WARN' : 'MAMBA', children: [] }))
+        };
+      })
+    } : {
+      id: ph.id, label: `${ph.name} (${ph.stateCount})`, type: 'phase', refId: ph.id, colorKey: ph.colorKey,
+      children: ph.states.map(sn => ({ id: 'ST_' + sn, label: `${sn} [${STATES[sn].id}]`, type: 'state', refId: sn, colorKey: (STATES[sn].unused || STATES[sn].auditNote) ? 'WARN' : ph.colorKey, children: [] }))
+    })
+  };
+
+  const nodeH = 31, vGap = 9, levelX = 270;
+  let nextY = 30;
+  function layout(node, d) {
+    node.x = 30 + d * levelX;
+    const exp = app.mindmapExp.has(node.id);
+    if (!node.children.length || !exp) { node.y = nextY; nextY += nodeH + vGap; }
+    else { node.children.forEach(c => layout(c, d + 1)); node.y = (node.children[0].y + node.children[node.children.length - 1].y) / 2; }
+  }
+  layout(root, 0);
+
+  const eg = mkSvg('g'), ng = mkSvg('g');
+  function draw(node) {
+    const exp = app.mindmapExp.has(node.id), col = COLORS[node.colorKey] || COLORS.IDLE;
+    const w = Math.max(175, Math.min(245, node.label.length * 7.1 + 32));
+    if (exp && node.children.length) {
+      node.children.forEach(ch => {
+        const x1 = node.x + w, y1 = node.y + nodeH/2, x2 = ch.x, y2 = ch.y + nodeH/2, mx = (x1 + x2)/2;
+        eg.appendChild(mkSvg('path', { d: `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`, fill: 'none', stroke: COLORS[ch.colorKey]?.hex || '#475569', 'stroke-width': '1.4', opacity: '0.65' }));
+        draw(ch);
+      });
+    }
+    const sel = node.type === app.selected.type && node.refId === app.selected.id;
+    const g = mkSvg('g', { class: 'svg-node' });
+    g.appendChild(mkSvg('rect', { x: node.x, y: node.y, width: w, height: nodeH, rx: 8, fill: col.bg, stroke: sel ? '#fff' : col.hex, 'stroke-width': sel ? '2.4' : '1.4' }));
+    const t = mkSvg('text', { x: node.x + 11, y: node.y + 19.5, fill: '#f8fafc', 'font-size': '11', 'font-weight': node.type === 'state' ? '500' : '700', 'font-family': 'var(--font-mono)' });
+    t.textContent = node.label; g.appendChild(t);
+    if (node.children.length) {
+      const b = mkSvg('text', { x: node.x + w - 11, y: node.y + 19.5, 'text-anchor': 'end', fill: col.text, 'font-size': '12', 'font-weight': '700' });
+      b.textContent = exp ? '−' : '+'; g.appendChild(b);
+    }
+    g.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (node.children.length) {
+        if (app.mindmapExp.has(node.id)) app.mindmapExp.delete(node.id);
+        else app.mindmapExp.add(node.id);
+      }
+      if (node.type !== 'root') selectItem(node.type, node.refId, false);
+      render();
+    });
+    ng.appendChild(g);
+  }
+  draw(root);
+  vpEl.appendChild(eg);
+  vpEl.appendChild(ng);
+}
+
+// ============================================================================
+// 7. TAB 3: MEMORY MAP & TENSOR LIFETIME MATRIX
+// ============================================================================
+function renderMemoryView() {
+  const el = document.getElementById('memmap-view');
+  const f = app.memFilter;
+  const phases = ['ALL','ENCODER','P1','INCEPTION','MAMBA','FINAL','CASCADE','GAP','FC'];
+
+  const filterHtml = phases.map(p => {
+    const on = (p === 'ALL' && !f) || f === p;
+    return `<button class="preset-btn ${on ? 'active' : ''}" onclick="setMemFilter(${p==='ALL'?'null':`'${p}'`})">${p==='ALL'?'Tất cả pha':p}</button>`;
+  }).join('');
+
+  const banksHtml = MEM_BANKS.map(b => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);">
+        <strong class="mono" style="color:#fff;font-size:13px;">${b.name}</strong>
+        <span class="mono" style="font-size:11px;color:var(--sky);">${b.peak}</span>
+      </div>
+      <div class="grid-2">
+        ${b.regions.map(r => {
+          const isR = f && r.readers.includes(f), isW = f && r.writers.includes(f);
+          const dim = f && !isR && !isW;
+          const sel = app.selected.type === 'mem' && app.selected.id === r.id;
+          return `
+            <div onclick="selectItem('mem','${r.id}')" style="cursor:pointer;padding:10px;border-radius:10px;border:1px solid ${sel?'#fff':r.color+'88'};background:${r.color}18;opacity:${dim?0.28:1};transition:all 0.15s;">
+              <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                <span class="mono" style="font-weight:700;font-size:11.5px;color:#fff;">${r.name}</span>
+                <span class="mono" style="font-size:10.5px;color:#cbd5e1;">[${r.start}..${r.end})</span>
+              </div>
+              <p style="font-size:11px;color:#cbd5e1;line-height:1.45;margin-bottom:7px;">${r.desc}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                ${r.writers.length ? `<span class="badge badge-tech">W: ${r.writers.join(', ')}</span>` : ''}
+                ${r.readers.length ? `<span class="badge badge-pres">R: ${r.readers.join(', ')}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  const matrixHead = `<tr><th>Tensor / Vùng địa chỉ</th>${LIFETIME_COLS.map(c => `<th style="text-align:center;">${c}</th>`).join('')}</tr>`;
+  const matrixBody = LIFETIME_ROWS.map(row => `
+    <tr>
+      <td class="mono" style="white-space:nowrap;color:#e2e8f0;font-size:11px;">${row.label}</td>
+      ${LIFETIME_COLS.map(c => {
+        const v = row.cells[c];
+        if (!v) return `<td class="cell-empty">·</td>`;
+        const cls = v === 'W·R' ? 'cell-wr' : (v === 'W' ? 'cell-w' : 'cell-r');
+        return `<td class="${cls}">${v}</td>`;
+      }).join('')}
+    </tr>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="scroll-inner">
+      <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div>
+          <div class="mono" style="font-weight:700;color:#fff;font-size:12.5px;">Quy ước bất đối xứng <span style="color:var(--sky);">bank_sel</span> trong Memory_System.v</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">
+            <strong style="color:#7dd3fc;">READ:</strong> bank_sel=0 → ram_a · bank_sel=1 → ram_b &nbsp;|&nbsp;
+            <strong style="color:#fcd34d;">WRITE:</strong> bank_sel=0 → ram_b · bank_sel=1 → ram_a
+          </div>
+        </div>
+        <div class="btn-group">${filterHtml}</div>
+      </div>
+
+      ${banksHtml}
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <strong style="color:#fff;font-size:13px;">Ma trận Vòng đời Tensor (Đã sửa chính xác 100% theo RTL)</strong>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Bổ sung đầy đủ ENC, GAP, FC và sửa lỗi M3CP / B_X_CONV / B_Y_SSM của Bảng 3-2 trong báo cáo.</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <span class="badge badge-pres">R = Read</span>
+            <span class="badge badge-tech">W = Write</span>
+            <span class="badge" style="background:rgba(139,92,246,0.25);color:#d8b4fe;border-color:#8b5cf6;">W·R = Read &amp; Write</span>
+          </div>
+        </div>
+        <div class="table-wrap"><table><thead>${matrixHead}</thead><tbody>${matrixBody}</tbody></table></div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 8. TAB 4: SOC ARCHITECTURE & CROSS-CHECK AUDIT
+// ============================================================================
+function renderAuditView() {
+  const el = document.getElementById('audit-view');
+  const f = app.auditFilter;
+  const filtered = f === 'all' ? AUDIT_ITEMS : AUDIT_ITEMS.filter(x => x.sev === f);
+
+  const cycleBars = BLOCK_PRESETS.map(b => {
+    const pctNum = parseFloat(b.pct);
+    const barW = Math.round((pctNum / 27) * 100);
+    return `
+      <div onclick="applyBlockPreset(${b.id}); setView('diagram');" style="cursor:pointer;padding:8px 10px;border-radius:8px;background:var(--bg-card-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;">
+        <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;">
+          <strong style="color:#fff;">${b.label} <span style="color:var(--text-muted);font-weight:400;">(T=${b.T_MAX}, CH_M=${b.CH_M})</span></strong>
+          <span style="color:var(--sky);">${b.cycles} (${b.pct})</span>
+        </div>
+        <div style="height:8px;background:#1e293b;border-radius:999px;overflow:hidden;">
+          <div style="height:100%;width:${barW}%;background:linear-gradient(90deg,#0284c7,#8b5cf6);border-radius:999px;"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const hwHtml = HW_BLOCKS.map(h => `
+    <div class="card-dark" style="display:flex;flex-direction:column;gap:6px;">
+      <strong class="mono" style="color:#fff;font-size:12px;">${h.name}</strong>
+      <div style="font-size:11px;color:var(--text-muted);">${h.spec}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">
+        ${h.phases.map(p => `<button class="link-btn" style="font-size:10px;padding:2px 6px;" onclick="jumpToPhase('${p}')">${p}</button>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  const auditRows = filtered.map(a => {
+    const bCls = a.sev === 'crit' ? 'badge-crit' : (a.sev === 'tech' ? 'badge-tech' : 'badge-pres');
+    const bTxt = a.sev === 'crit' ? 'Nghiêm trọng' : (a.sev === 'tech' ? 'Kỹ thuật' : 'Trình bày');
+    const fn = a.jumpType === 'state' ? `jumpToState('${a.jumpId}')` : (a.jumpType === 'mem' ? `jumpToMem('${a.jumpId}')` : `jumpToPhase('${a.jumpId}')`);
+    return `
+      <tr>
+        <td class="mono" style="color:var(--text-muted);">#${a.id}</td>
+        <td><span class="badge ${bCls}">${bTxt}</span></td>
+        <td>
+          <div style="font-weight:600;color:#fff;margin-bottom:2px;">${a.title}</div>
+          <div style="font-size:10.5px;color:var(--text-muted);">${a.source}</div>
+        </td>
+        <td style="color:#fda4af;line-height:1.45;">${a.report}</td>
+        <td style="color:#6ee7b7;line-height:1.45;">${a.rtl}</td>
+        <td><button class="link-btn" onclick="${fn}">${a.jumpLabel}</button></td>
+      </tr>
+    `;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="scroll-inner">
+      <!-- KPI Dashboard -->
+      <div class="grid-5">
+        <div class="card"><div class="sec-title">FPGA &amp; Tần số</div><div class="mono" style="font-size:16px;font-weight:700;color:#fff;">108.2 MHz</div><div style="font-size:11px;color:#6ee7b7;margin-top:2px;">KV260 XCK26 · WNS +0.754 ns</div></div>
+        <div class="card"><div class="sec-title">Logic &amp; DSP</div><div class="mono" style="font-size:16px;font-weight:700;color:#fff;">13,375 LUT</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">11.4% LUT · 10,147 FF · 77 DSP (6.2%)</div></div>
+        <div class="card"><div class="sec-title">Bộ nhớ On-Chip</div><div class="mono" style="font-size:16px;font-weight:700;color:#fff;">118 BRAM · 40 URAM</div><div style="font-size:11px;color:#fcd34d;margin-top:2px;">81.9% BRAM · 62.5% URAM</div></div>
+        <div class="card"><div class="sec-title">Hiệu năng suy luận</div><div class="mono" style="font-size:16px;font-weight:700;color:#fff;">581 ms (17.2× RT)</div><div style="font-size:11px;color:var(--sky);margin-top:2px;">62.9M cycles / 10s ECG</div></div>
+        <div class="card"><div class="sec-title">Độ chính xác PTB-XL</div><div class="mono" style="font-size:16px;font-weight:700;color:#fff;">AUC 0.9328</div><div style="font-size:11px;color:#6ee7b7;margin-top:2px;">Float 0.9354 · Byte-exact diff=0</div></div>
+      </div>
+
+      <!-- Cycles & Architecture -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="sec-title">Phân bổ chu kỳ 5 khối ITM (Tổng 62.9M — Click để nạp Preset)</div>
+          <div style="display:flex;flex-direction:column;gap:7px;">${cycleBars}</div>
+        </div>
+        <div class="card">
+          <div class="sec-title">Khối kiến trúc phần cứng (Click pha để xem trên State Diagram)</div>
+          <div class="grid-2">${hwHtml}</div>
+        </div>
+      </div>
+
+      <!-- Cross-check Audit Table -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <strong style="color:#fff;font-size:13.5px;">Bảng Đối chiếu Tự động: RTL (ITM_Top_v3) vs Báo cáo Đồ án 2 &amp; Slide</strong>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Tổng hợp 12 điểm sai lệch giữa mã nguồn Verilog thực tế và tài liệu trình bày.</div>
+          </div>
+          <div class="btn-group">
+            <button class="preset-btn ${f==='all'?'active':''}" onclick="setAuditFilter('all')">Tất cả (12)</button>
+            <button class="preset-btn ${f==='crit'?'active':''}" onclick="setAuditFilter('crit')">Nghiêm trọng (4)</button>
+            <button class="preset-btn ${f==='tech'?'active':''}" onclick="setAuditFilter('tech')">Kỹ thuật (6)</button>
+            <button class="preset-btn ${f==='pres'?'active':''}" onclick="setAuditFilter('pres')">Trình bày (2)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Mức độ</th><th>Hạng mục &amp; Nguồn</th><th>Báo cáo / Slide ghi</th><th>Thực tế RTL (Chính xác)</th><th>Đi tới</th></tr></thead>
+            <tbody>${auditRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 9. INSPECTOR PANEL
+// ============================================================================
+function renderInspector() {
+  const el = document.getElementById('inspector-body');
+  const blk = getCurBlock();
+  const { type, id } = app.selected;
+
+  if (type === 'mem') {
+    const reg = MEM_BANKS.flatMap(b => b.regions.map(r => ({ ...r, bank: b.name }))).find(r => r.id === id);
+    if (!reg) return;
+    el.innerHTML = `
+      <span class="badge badge-pres">MEMORY REGION</span>
+      <h2 class="mono" style="font-size:15px;color:#fff;">${reg.name}</h2>
+      <div class="mono" style="font-size:11px;color:var(--text-muted);">${reg.bank}</div>
+      <div class="card-dark mono" style="font-size:11.5px;display:flex;justify-content:space-between;">
+        <span style="color:var(--text-muted);">Địa chỉ:</span>
+        <span style="color:var(--sky);">[${reg.start} .. ${reg.end}) (${reg.end - reg.start} words)</span>
+      </div>
+      <p style="font-size:12px;color:#cbd5e1;line-height:1.5;">${reg.desc}</p>
+      <div class="card-dark">
+        <div class="sec-title">Pha Ghi (Writers)</div>
+        <div class="btn-group">${reg.writers.length ? reg.writers.map(w => `<button class="link-btn" onclick="jumpToPhase('${w}')">${w}</button>`).join('') : '<span style="color:var(--text-dim);font-size:11px;">Host DMA Load</span>'}</div>
+      </div>
+      <div class="card-dark">
+        <div class="sec-title">Pha Đọc (Readers)</div>
+        <div class="btn-group">${reg.readers.length ? reg.readers.map(r => `<button class="link-btn" onclick="jumpToPhase('${r}')">${r}</button>`).join('') : '—'}</div>
+      </div>
+    `;
+    return;
+  }
+
+  if (type === 'state') {
+    const st = STATES[id];
+    if (!st) return;
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+        <span class="badge badge-pres">${st.phase}${st.subblock ? ' / ' + st.subblock : ''}</span>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">Encoding: 8'd${st.id}</span>
+      </div>
+      <h2 class="mono" style="font-size:17px;color:#fff;">${st.name}</h2>
+      ${app.view === 'mindmap' ? `<button class="cta-btn" onclick="jumpToState('${st.name}')">Xem trên State Diagram →</button>` : ''}
+      ${st.unused ? `<div class="card-dark" style="border-color:var(--yellow);background:rgba(234,179,8,0.12);color:#fde047;font-size:11.5px;">⚠ <strong>UNUSED STATE:</strong> Khai báo trong RTL nhưng không bao giờ được thực thi.</div>` : ''}
+      ${st.auditNote ? `<div class="card-dark" style="border-color:var(--rose);background:rgba(244,63,94,0.12);color:#fda4af;font-size:11.5px;line-height:1.45;">⚠ <strong>Đối chiếu Báo cáo:</strong> ${st.auditNote}</div>` : ''}
+      <p style="font-size:12px;color:#cbd5e1;line-height:1.5;">${st.desc}</p>
+      <div class="card-dark">
+        <div class="sec-title">Hành động RTL trong chu kỳ</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:5px;" class="mono">
+          ${st.actions.map(a => `<li style="font-size:11px;color:#7dd3fc;">▸ ${a}</li>`).join('')}
+        </ul>
+      </div>
+      ${st.substeps ? `
+        <div class="card-dark" style="border-color:rgba(139,92,246,0.45);">
+          <div class="sec-title" style="color:#c4b5fd;">Substep nội bộ</div>
+          <div style="display:flex;flex-direction:column;gap:4px;" class="mono">
+            ${st.substeps.map(s => `<div style="font-size:11px;padding:4px 7px;background:#0b1120;border-radius:6px;border:1px solid var(--border);">${s}</div>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+      <div class="card-dark">
+        <div class="sec-title">Chuyển trạng thái (Next State)</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          ${st.transitions.length ? st.transitions.map(t => `
+            <button onclick="jumpToState('${t.to}')" style="text-align:left;padding:7px 9px;border-radius:8px;background:#0b1120;border:1px solid var(--border);display:flex;flex-direction:column;gap:2px;">
+              <span class="mono" style="font-size:11.5px;font-weight:700;color:#6ee7b7;">→ ${t.to} [${STATES[t.to]?.id ?? '?'}]</span>
+              <span class="mono" style="font-size:10px;color:var(--text-muted);">if (${t.cond})</span>
+            </button>
+          `).join('') : '<span style="font-size:11px;color:var(--text-dim);">Không có nhánh chuyển.</span>'}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const item = type === 'subblock' ? MAMBA_SUBBLOCKS[id] : PHASES[id];
+  if (!item) return;
+  const loops = item.getLoops ? item.getLoops(blk) : [];
+  const canDrill = (type === 'phase' && item.drillable) || type === 'subblock';
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+      <span class="badge badge-pres">${type === 'subblock' ? 'MAMBA SUB-BLOCK' : 'MACRO PHASE'}</span>
+      <span class="mono" style="font-size:11px;color:var(--text-muted);">${item.stateCount} states · ID: ${item.idRange}</span>
+    </div>
+    <h2 style="font-size:15.5px;color:#fff;">${item.title}</h2>
+    ${canDrill && app.view === 'diagram' ? `<button class="cta-btn" onclick="drillDown('${item.id}')">Đi sâu vào bên trong (Drill-down) →</button>` : ''}
+    ${app.view === 'mindmap' ? `<button class="cta-btn" onclick="jumpToPhase('${type==='subblock'?'MAMBA':item.id}')">Mở trên State Diagram →</button>` : ''}
+    <p style="font-size:12px;color:#cbd5e1;line-height:1.5;">${item.desc}</p>
+    <div class="card-dark">
+      <div class="sec-title">Công thức / Phép toán</div>
+      <div class="mono" style="font-size:11px;color:#fcd34d;line-height:1.45;word-break:break-word;">${item.formula}</div>
+    </div>
+    <div class="card-dark">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span class="sec-title" style="margin:0;">Cận vòng lặp (${blk.label})</span>
+        <span class="mono" style="font-size:10px;color:var(--sky);">${blk.cycles} cycles</span>
+      </div>
+      ${loops.length ? loops.map((l, i) => `
+        <div class="mono" style="display:flex;justify-content:space-between;font-size:10.5px;padding:5px 7px;background:#0b1120;border:1px solid var(--border);border-radius:6px;margin-top:4px;margin-left:${i*6}px;">
+          <span style="color:#c4b5fd;font-weight:600;">${l.name}</span>
+          <span style="color:#cbd5e1;">${l.range}</span>
+        </div>
+      `).join('') : '<div style="font-size:11px;color:var(--text-dim);">Không có vòng lặp.</div>'}
+    </div>
+    <div class="card-dark">
+      <div class="sec-title">Datapath &amp; Bộ nhớ</div>
+      <div class="mono" style="font-size:11px;display:flex;flex-direction:column;gap:4px;">
+        <div><span style="color:var(--text-dim);">bank_sel:</span> ${item.datapath.bank_sel}</div>
+        <div><span style="color:var(--text-dim);">Read:</span> <span style="color:#7dd3fc;">${item.datapath.read}</span></div>
+        <div><span style="color:var(--text-dim);">Write:</span> <span style="color:#fcd34d;">${item.datapath.write}</span></div>
+        <div><span style="color:var(--text-dim);">PE:</span> <span style="color:#c4b5fd;">${item.datapath.pe}</span></div>
+      </div>
+    </div>
+    ${item.states && item.states.length ? `
+      <div>
+        <div class="sec-title">Danh sách State bên trong (${item.states.length})</div>
+        <div style="display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto;">
+          ${item.states.map(sn => {
+            const st = STATES[sn], w = st.unused || st.auditNote;
+            return `<button onclick="selectItem('state','${sn}')" class="mono" style="text-align:left;padding:6px 8px;border-radius:7px;background:var(--bg-card-2);border:1px solid ${w?'rgba(234,179,8,0.55)':'var(--border)'};display:flex;justify-content:space-between;font-size:11px;color:${w?'#fde047':'#e2e8f0'};">
+              <span>${st.name}${w?' ⚠':''}</span><span style="color:var(--text-dim);">[${st.id}]</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+// ============================================================================
+// 10. NAVIGATION, PRESETS, SEARCH & SHORTCUTS
+// ============================================================================
+function setView(v) {
+  app.view = v;
+  ['diagram','mindmap','memmap','audit'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === v);
+  });
+  const isSvg = v === 'diagram' || v === 'mindmap';
+  svgEl.style.display = isSvg ? 'block' : 'none';
+  document.getElementById('zoom-controls').style.display = isSvg ? 'flex' : 'none';
+  document.getElementById('canvas-hint').style.display = isSvg ? 'block' : 'none';
+  document.getElementById('memmap-view').style.display = v === 'memmap' ? 'block' : 'none';
+  document.getElementById('audit-view').style.display = v === 'audit' ? 'block' : 'none';
+  document.getElementById('mindmap-actions').style.display = v === 'mindmap' ? 'flex' : 'none';
+  render();
+  if (isSvg) setTimeout(fitToScreen, 20);
+}
+
+function applyBlockPreset(id) {
+  app.blockId = id;
+  const b = BLOCK_PRESETS[id];
+  app.sim = { enc_mode: b.enc_mode, cascade_mode: b.cascade_mode, need_pool: b.need_pool, head_mode: b.head_mode };
+  updateControlBars();
+  render();
+}
+
+function toggleSim(k) {
+  app.sim[k] = app.sim[k] ? 0 : 1;
+  updateControlBars();
+  render();
+}
+
+function updateControlBars() {
+  document.querySelectorAll('#preset-bar .preset-btn').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.blk) === app.blockId);
+  });
+  [['tog-enc','enc_mode'],['tog-cas','cascade_mode'],['tog-pool','need_pool'],['tog-head','head_mode']].forEach(([elId, k]) => {
+    const el = document.getElementById(elId);
+    el.textContent = `${k}=${app.sim[k]}`;
+    el.classList.toggle('on', !!app.sim[k]);
+  });
+}
+
+function drillDown(targetId) {
+  if (app.drillStack.length === 0) {
+    app.drillStack = [targetId];
+    if (targetId === 'MAMBA') selectItem('subblock', 'M1A', false);
+    else if (PHASES[targetId]?.states.length) selectItem('state', PHASES[targetId].states[0], false);
+  } else if (app.drillStack[0] === 'MAMBA' && MAMBA_SUBBLOCKS[targetId]) {
+    app.drillStack = ['MAMBA', targetId];
+    selectItem('state', MAMBA_SUBBLOCKS[targetId].states[0], false);
+  }
+  render();
+  setTimeout(fitToScreen, 20);
+}
+
+function goToBreadcrumb(lv) {
+  app.drillStack = app.drillStack.slice(0, lv);
+  selectItem('phase', app.drillStack[0] || 'MAMBA', false);
+  render();
+  setTimeout(fitToScreen, 20);
+}
+
+function renderBreadcrumb() {
+  const el = document.getElementById('breadcrumb-bar');
+  if (app.view !== 'diagram') { el.innerHTML = ''; return; }
+  const parts = [{ label: 'ITM_Top_v3 (Tổng quan)', lv: 0 }];
+  if (app.drillStack[0]) parts.push({ label: PHASES[app.drillStack[0]].name, lv: 1 });
+  if (app.drillStack[1]) parts.push({ label: MAMBA_SUBBLOCKS[app.drillStack[1]].name, lv: 2 });
+  el.innerHTML = parts.map((p, i) => `${i > 0 ? '<span style="color:#475569;">/</span>' : ''}<button class="bc-btn ${i===parts.length-1?'current':''}" onclick="goToBreadcrumb(${p.lv})">${p.label}</button>`).join('');
+}
+
+function selectItem(type, id, rerender = true) {
+  app.selected = { type, id };
+  if (rerender) render(); else renderInspector();
+}
+function jumpToPhase(pid) { app.drillStack = []; app.selected = { type: 'phase', id: pid }; setView('diagram'); }
+function jumpToMem(mid) { app.selected = { type: 'mem', id: mid }; setView('memmap'); }
+function jumpToState(sn) {
+  const st = STATES[sn];
+  if (!st) return;
+  if (st.phase === 'IDLE' || st.phase === 'DONE') app.drillStack = [];
+  else if (st.phase === 'MAMBA') app.drillStack = ['MAMBA', st.subblock];
+  else app.drillStack = [st.phase];
+  app.selected = { type: 'state', id: sn };
+  setView('diagram');
+}
+function setMemFilter(p) { app.memFilter = p; renderMemoryView(); }
+function setAuditFilter(f) { app.auditFilter = f; renderAuditView(); }
+function expandAllMindmap() {
+  app.mindmapExp.add('ROOT');
+  Object.keys(PHASES).forEach(k => app.mindmapExp.add(k));
+  Object.keys(MAMBA_SUBBLOCKS).forEach(k => app.mindmapExp.add('SB_' + k));
+  render(); setTimeout(fitToScreen, 20);
+}
+function collapseAllMindmap() { app.mindmapExp = new Set(['ROOT']); render(); setTimeout(fitToScreen, 20); }
+
+// Search
+const sIn = document.getElementById('search-input');
+const sDrop = document.getElementById('search-results');
+const sClr = document.getElementById('search-clear');
+sIn.addEventListener('input', () => {
+  const q = sIn.value.trim().toLowerCase();
+  sClr.style.display = q ? 'block' : 'none';
+  if (!q) { sDrop.style.display = 'none'; return; }
+  const res = [];
+  Object.values(STATES).forEach(st => {
+    if (st.name.toLowerCase().includes(q) || String(st.id) === q || st.desc.toLowerCase().includes(q) || (st.auditNote && st.auditNote.toLowerCase().includes(q))) {
+      res.push({ type: 'state', id: st.name, title: `${st.name} [${st.id}]`, sub: st.phase + (st.subblock ? ' > ' + st.subblock : '') });
+    }
+  });
+  Object.values(PHASES).forEach(ph => {
+    if (ph.name.toLowerCase().includes(q) || ph.title.toLowerCase().includes(q)) res.push({ type: 'phase', id: ph.id, title: ph.name, sub: ph.title });
+  });
+  sDrop.innerHTML = res.length ? res.slice(0, 14).map(m => `
+    <button class="search-item" onclick="${m.type==='state'?`jumpToState('${m.id}')`:`jumpToPhase('${m.id}')`}; clearSearch();">
+      <span class="mono" style="color:var(--sky);font-weight:600;font-size:11.5px;">${m.title}</span>
+      <span style="color:var(--text-muted);font-size:10px;">${m.sub}</span>
+    </button>
+  `).join('') : `<div style="padding:10px;text-align:center;color:var(--text-dim);font-size:11.5px;">Không tìm thấy "${q}"</div>`;
+  sDrop.style.display = 'block';
+});
+function clearSearch() { sIn.value = ''; sDrop.style.display = 'none'; sClr.style.display = 'none'; }
+
+window.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== sIn) { e.preventDefault(); sIn.focus(); }
+  else if (e.key === 'Escape') {
+    if (document.activeElement === sIn) { clearSearch(); sIn.blur(); }
+    else if (app.view === 'diagram' && app.drillStack.length > 0) goToBreadcrumb(app.drillStack.length - 1);
+  }
+});
+
+function render() {
+  renderBreadcrumb();
+  if (app.view === 'diagram') {
+    if (app.drillStack.length === 0) renderMacroDiagram();
+    else if (app.drillStack.length === 1 && app.drillStack[0] === 'MAMBA') renderMambaSubblocks();
+    else if (app.drillStack.length === 2 && app.drillStack[0] === 'MAMBA') renderStateLevel(MAMBA_SUBBLOCKS[app.drillStack[1]].states, 'MAMBA');
+    else renderStateLevel(PHASES[app.drillStack[0]].states, PHASES[app.drillStack[0]].colorKey);
+  } else if (app.view === 'mindmap') renderMindmap();
+  else if (app.view === 'memmap') renderMemoryView();
+  else if (app.view === 'audit') renderAuditView();
+  renderInspector();
+}
+
+window.onload = () => {
+  applyBlockPreset(0);
+  setView('diagram');
+};
+</script>
+</body>
+</html>
